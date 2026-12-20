@@ -17,7 +17,7 @@ export function board(t:Town,r:Run,d:Day,plans:Plan[],choice:number){
  const district=(id:string)=>t.districts.find(p=>p.id===id)?.name??id
  return card('Tomorrow at the tea stall',row(title('Day '+(r.day+1)+' · '+(d.ramadan?'Ramadan':d.season)+' · '+d.sky)+money(r.money))+
  body(d.on.filter(o=>o.id!=='watered'||r.own.includes('lactometer')).map(o=>twists[o.id]+(o.at?' at '+district(o.at):'')).join(' · ')||'A quiet day in town','teal')+
- plans.map((p,i)=>'<button class="row g8 p-'+(i===choice?'pick':'line')+'" style="padding:4px 8px;text-align:left" data-act="'+(i+1)+'">'+spr(i?'item_c_tea_stall':'item_c_bhar_loaded',56,48)+'<span class="col g4" style="flex:1">'+title((i+1)+' · '+(p.name||(!i?'Your own round':'Busy in '+district(p.district))))+body(time(p.hours[0])+'–'+time(p.hours[1])+' · '+p.batch.litres+' L · '+(p.route.map(q=>t.pitches[q].name).join(' → ')||district(p.district)))+'</span>'+money(p.est.take)+'</button>').join('')+
+ plans.map((p,i)=>'<button class="row g8 p-'+(i===choice?'pick':'line')+'" style="padding:4px 8px;text-align:left" data-act="'+(i+1)+'">'+spr(i?'item_c_tea_stall':'item_c_bhar_loaded',56,48)+'<span class="col g4" style="flex:1">'+title((i+1)+' · '+(p.name||(!i?'Your own round':'Busy in '+district(p.district))))+body(time(p.hours[0])+'–'+time(p.hours[1])+' · '+p.batch.litres+' L · '+(p.order?p.order.n+' '+p.order.kind+' '+p.order.size+' by '+time(p.order.by)+' · ':'')+(p.far?p.far:(p.route.map(q=>t.pitches[q].name).join(' → ')||district(p.district))))+'</span>'+money(p.est.take)+'</button>').join('')+
  body('Estimates after ingredients. The whole town stays open.')+
  row(button('bazar','Bazar')+button('hire',r.helper?'Helper hired':'Helper · '+HELPER.wage+' Tk',r.helper?'pick':'line')+button('beej','Buy beej · 120 Tk','line'))+
  row(button('escape','Pause')+button('own-way','My own way','line')+button('take','Take this plan','mustard')))
@@ -35,4 +35,3 @@ export function chart(t:Town,r:Run,id:number){
  '<select aria-label="Place">'+t.pitches.map(a=>'<option value="'+a.id+'" '+(a.id===id?'selected':'')+'>'+a.name+'</option>').join('')+'</select>'+
  button('ride','Rickshaw · '+f.cost+' Tk','mustard')+button('m','Back')+body('Red marks your position. Select a dot to see the fare. Map © OpenStreetMap contributors.')+'</div></div>')
 }
-

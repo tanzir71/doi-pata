@@ -21,7 +21,7 @@ export function roomUI(page:string,r:Run,n:Night,d:Day,m:Walk){
  const pause='<div class="abs" style="right:16px;top:16px">'+button('escape','Pause')+'</div>'
  if(page==='batch'){
  const selected=n.kinds[0],cost=d.milk.price*n.litres
- return card('Tonight’s batch',P.body('Chelopara · '+d.season+' · '+d.sky+' · '+d.milk.supply+' litres available')+
+ return card('Tonight’s batch',(r.next?.order?P.title(r.next.order.n+' '+r.next.order.kind+' '+r.next.order.size+' by '+time(r.next.order.by),'teal'):'')+P.body('Chelopara · '+d.season+' · '+d.sky+' · '+d.milk.supply+' litres available')+
  row(kinds.map(k=>button('kind-'+k,P.KINDS[k],selected===k?'pick':'line')).join(''))+
  row(button('less','−','line')+P.title(n.litres+' L of milk')+button('more','+','line'))+
  (r.own.includes('chula')?row(button('second',n.kinds.length===1?'Use second chula':'Use one chula','line')+(n.kinds.length===2?kinds.map(k=>button('other-'+k,P.KINDS[k],n.kinds[1]===k?'pick':'line')).join(''):'')):'')+
@@ -48,6 +48,7 @@ export function roomUI(page:string,r:Run,n:Night,d:Day,m:Walk){
  row(button('keep',n.keep?'Keep the best for beej':'Sell all · Break the line',n.keep?'pick':'line')+button('load','Load the bhar','mustard')))
  }
  const b=m.bhar
+ if(r.next?.far||r.next?.order)return card(r.next.name||'Big job',P.body(r.stock.length+' pots packed · Helper included')+button('walk','Leave for the job','mustard'))
  const modes=row(button('foot','Bhar',!r.mode||r.mode==='foot'?'pick':'line')+(r.own.includes('van')?button('van','Van',r.mode==='van'?'pick':'line'):'')+(r.own.includes('shop')?button('shop','Counter',r.mode==='shop'?'pick':'line'):''))
  if(r.mode&&r.mode!=='foot')return card('Ready for the day',modes+P.body(r.stock.length+' pots · '+n.reserve.length+' on the rack')+button('walk',r.mode==='shop'?'Open the counter':'Ride the van','mustard'))
  return card('Load the bhar',modes+P.body('Twelve places on each tray · '+n.reserve.length+' on the rack')+(['front','back'] as const).map(side=>row(P.title(side+' · '+b[side].length)+b[side].map(p=>P.spr(P.potS(p),48,36)).join('')+button('shift-'+side,'Move one','line'))).join('')+P.body('Lean '+(imbalance(b)*BHAR.imbalance).toFixed(3)+' rad')+row(button('balance','Balance')+button('walk','Walk your round','mustard')))

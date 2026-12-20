@@ -11,6 +11,7 @@ export function batch(r:Run,d:Day,plan:Plan){
  const max=Math.min(d.milk.supply,KARAI.perChula*(r.own.includes('chula')?2:1))
  const pick=kinds.slice().sort((a,b)=>plan.batch.kinds[b]-plan.batch.kinds[a])
  const wraps=[0,1,2].concat(r.own.includes('sacks')?[3]:[])
+ if(plan.order){plan.batch.mix={[plan.order.size]:1};plan.batch.litres=Math.min(max,KARAI.perChula)}
  return {max,litres:Math.min(max,KARAI.perChula,plan.batch.litres),kinds:pick.slice(0,1),mix:plan.batch.mix,wrap:wraps.sort((a,b)=>Math.abs(incubation(d,a)-NIGHT.idealC)-Math.abs(incubation(d,b)-NIGHT.idealC))[0],pans:[] as K.Karai[],sel:0,clock:NIGHT.startMin,keep:true,reserve:[] as Pot[],refuse:false}
 }
 export type Night=ReturnType<typeof batch>

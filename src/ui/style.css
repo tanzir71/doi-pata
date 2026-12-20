@@ -54,4 +54,9 @@ button:focus-visible,[data-act]:focus-visible{outline:4px solid var(--mint)}
 .chosen{width:18px;height:18px;background:var(--mustard);z-index:2}
 .here{background:var(--red);pointer-events:none;z-index:3;width:12px;height:12px}
 @media(max-height:550px){.map{width:240px}.mapkey{max-width:180px}.maprow{flex-wrap:nowrap!important}}
+.order{position:absolute;top:78px;left:50%;transform:translateX(-50%)}
+.tie{position:relative;background:var(--ink);height:38px;width:min(380px,75vw)}
+.tie i,.tie b{position:absolute;top:0;width:12%;height:100%;transform:translateX(-50%);background:var(--shade)}
+.tie b{background:var(--mustard);width:6px}.tie .hit{background:var(--mint)}
+@media(max-width:1120px),(max-height:550px){.order{top:110px}}
 

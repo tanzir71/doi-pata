@@ -1,3 +1,5 @@
+import {destination,sites} from '../world/trips'
+import {FAR} from '../jobs/generator'
 import type {Events} from '../sim/events'
 import {G} from './look.js'
 import type {Market} from '../sim/market'
@@ -40,12 +42,34 @@ export class View{
  this.scene.add(L,L.target,this.hemi,this.rain)
  const l=w.town.rail;for(let i=1;i<l.length;i++)this.railM+=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1])
  this.scene.background=C(MOOD.day.fog)
- terrain(this.scene,w)
+ this.land(w)
  this.obstacles=hazards(w);this.people=new People(w)
  }
  resize(){this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(innerWidth,innerHeight)}
  async init(){await this.kit.init();this.pole=await this.kit.load('bhar');this.scene.add(this.pole)}
+ base!:World
+ far=''
+ grounds=new Map<string,{group:T.Group,world:World,road:null,kinds:null,box:T.Vector4}>()
+ land(w:World){
+ if(!this.base)this.base=w
+ let g=this.grounds.get(this.far)
+ if(!g){
+ const group=new T.Group();terrain(group,w)
+ g={world:w,group,road:G.uRoad.value,kinds:G.uKinds.value,box:G.uBox.value.clone()}
+ this.grounds.set(this.far,g);this.scene.add(group)
+ }
+ for(const l of this.grounds.values())l.group.visible=l===g
+ G.uRoad.value=g.road;G.uKinds.value=g.kinds;G.uBox.value.copy(g.box)
+ this.w=g.world
+ }
+ change(far:string,district:string){
+ if(far===this.far)return
+ this.far=far;this.land(far?destination(this.base,far,district):this.base)
+ this.people=new People(this.w);this.obstacles=far?[]:hazards(this.w)
+ this.patch.x=Infinity;this.lastFocus.x=Infinity
+ }
  async start(r:Run){
+ this.change(r.plan?.far||'',r.plan?.district)
  if(this.person)this.scene.remove(this.person)
  this.person=await this.kit.load(r.who==='m'?'doiwala':'doiwali');this.scene.add(this.person)
  this.rebuild(r.pose);this.focus(r.pose)
@@ -64,6 +88,10 @@ export class View{
  for(const b of w.town.bridges){
  const t=b.turn*Math.PI/180,a=Math.cos(t),c=Math.sin(t)
  for(const j of [1,-1])for(let u=-b.long/2+2;u<b.long/2-1;u+=4)add('bridge_rail',b.x+a*u-c*j*(b.wide/2-.2),b.z+c*u+a*j*(b.wide/2-.2),-t)}
+ if(this.far){
+ const [x,z,ls]=sites[FAR[this.far].scene]
+ for(const [name,a,b,yaw] of ls)add(name,x+a,z+b,(yaw||0)*Math.PI/180)
+ return}
  add('ghat_steps',53,-61,Math.PI/2);add('pickup_water',55,-61)
  const rail=w.town.rail
  for(let i=1;i<rail.length;i++){
@@ -92,7 +120,7 @@ export class View{
  if(dist(this.lastFocus,p)>1.5){this.focus(p);Object.assign(this.lastFocus,p)}
  const a=Math.min(1,dt*WALK.camHz)
  c.x=mix(c.x,this.target.x,a);c.z=mix(c.z,this.target.z,a)
- this.size=mix(this.size,m.down?WALK.sellViewM:WALK.viewM,a)
+ this.size=mix(this.size,m.down?WALK.sellViewM:this.far?24:WALK.viewM,a)
  cam.top=this.size/2;cam.bottom=-cam.top;cam.right=cam.top*innerWidth/innerHeight;cam.left=-cam.right
  cam.position.set(c.x+90,90,c.z+90);cam.lookAt(c.x,0,c.z);cam.updateProjectionMatrix()
  const tx=Math.round(c.x*16)/16,tz=Math.round(c.z*16)/16,d=MOOD.day.dir
@@ -144,7 +172,10 @@ export class View{
  if(r.own.includes('icebox'))k.add('ice_box',x+.6,z-.4,0,.7,.7,m.down?0:.3)
  if(r.own.includes('umbrella'))k.add('umbrella_black',x,z,0,1,1,2.05)
  if(r.mode==='van')k.add('doi_van',x,z,yaw);else if(r.own.includes('van'))k.add('doi_van',this.w.town.home.x+3,this.w.town.home.z,1)
- if(r.own.includes('shop')){const p=this.w.pitch('nawabbari');k.add('doi_shop',p.x,p.z,.8)}
+ if(!this.far&&r.own.includes('shop')){const p=this.w.pitch('nawabbari');k.add('doi_shop',p.x,p.z,.8)}
+ if(r.plan?.order&&!r.plan.order.done&&r.plan.district===this.w.town.pitches[r.pitch]?.district){
+ k.add('parcel_basket',x+1.6,z-.3);k.add('host',x-2,z-2,.8)}
+ if(r.plan?.type==='puja'||r.plan?.type==='eid'){const a=this.w.town.pitches[r.plan.pitch!];k.add('mela_stall',a.x-4,a.z-7);k.add('tea_stall',a.x+6,a.z-7)}
  if(f.train>=0){
  const l=this.w.town.rail
  for(let j=0;j<5;j++){

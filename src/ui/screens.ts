@@ -1,3 +1,4 @@
+import {SERVE} from '../tuning'
 import type {Events} from '../sim/events'
 import {STREET} from '../tuning'
 import {Day,Kind} from '../jobs/types'
@@ -25,7 +26,7 @@ export function hud(r:Run,m:Walk,v:View,s:Market,day:Day,fx:Events,reserve:numbe
  const p=r.pose,d=nearest(p,v.w.town.districts),b=m.bhar,small=innerWidth<=1120||innerHeight<550
  const clock=time(r.hour+s.sec/DAY.hourS),today=r.today.sales+r.today.tips,month={have:r.money,due:dues(r)+r.account,left:daysLeft(r),low:false},streak=r.streak.toFixed(2)
  const sign=small?P.phoneHud({name:d.name,native:d.bn,line:d.name+' · '+clock,today,streak,month:month.have/month.due}).replace(P.mark,''):P.place(d.name,clock+' · '+nearest(p,v.w.town.pitches).name,d.bn)+P.tin({today,streak,month})
- const controls=button('escape','Pause')+button('c','Slate · C')+button('chart','Map · M')+(r.mode==='shop'?button('close','Close shop'):button('e',(m.down?'Lift':'Set down')+(m.wait?' '+Math.ceil(m.wait)+'s':'  E'),m.wait?'slot':'paper'))
+ const controls=button('escape','Pause')+button('c','Slate · C')+(r.plan.far?'':button('chart','Map · M'))+(r.mode==='shop'?button('close','Close shop'):button('e',(m.down?'Lift':'Set down')+(m.wait?' '+Math.ceil(m.wait)+'s':'  E'),m.wait?'slot':'paper'))
  let tags=''
  const warning=fx.dog?'Dog · Space to shoo':fx.crows?'Crows · Cover the pots':fx.round?'Cover the pots · Committee round':fx.atGate>=0&&(fx.gate||fx.warning)?(fx.gate?'Rail gate down':'Gate in '+Math.ceil(fx.warning)+'s'):fx.gustS>=STREET.gustS-3?'Gust · Steady':fx.rival?'Factory cups nearby · Offer tastes':fx.dug?'Roadworks':fx.wet?'Rain':''
  if(warning)tags+=P.tag(P.body(warning,'must'),'left:50%;top:25%;transform:translateX(-50%)')
@@ -33,6 +34,7 @@ export function hud(r:Run,m:Walk,v:View,s:Market,day:Day,fx:Events,reserve:numbe
  const len=dist(h,p)
  if(!h.hit&&!m.down&&len<WALK.warningM)tags+=P.tag(P.body((h.type==='breaker'?'Breaker':'Pothole')+' · '+Math.min(3,Math.ceil(len/BHAR.mps))+'s','red'),v.project(h,.5))}
  let strip=''
+ const order=r.plan.order
  if(m.down){
  const list=stock(r),c=s.queue.find(waiting)
  strip='<div class="strip p-ink row g4">'+list.map(({p,n},i)=>'<button class="col choice '+(s.choice===code(p)?'p-pick':'')+'" data-act="'+(i+1)+'">'+P.spr(P.potS(p),48,34)+P.body((i+1)+' · '+p.kind)+P.body(n+' '+p.size)+'<i style="height:6px;width:44px;background:'+P.STATE[p.state as keyof typeof P.STATE][0]+'"></i></button>').join('')+(!list.length?button('close','Sold out · Count the tin','mustard'):'')+'</div>'
@@ -40,6 +42,11 @@ export function hud(r:Run,m:Walk,v:View,s:Market,day:Day,fx:Events,reserve:numbe
  if(c)strip+='<div class="service row g4">'+button('t','Taste · T')+button('enter',s.busy>0?'Serving…':'Hand over · Enter','mustard')+'</div>'
  else if(r.stock.length)strip+='<div class="service p-ink row">'+P.body('Waiting for customers')+'</div>'
  }
+ if(m.down&&r.helper)strip+='<div class="abs" style="right:24px;top:34%">'+button('h','Helper · H')+'</div>'
+ if(order&&!order.done)strip+='<div class="order row g4 p-ink">'+P.body(r.today.order+'/'+order.n+' '+order.kind+' '+order.size+' by '+time(order.by))+(m.down&&s.district===r.plan.district?button('deliver','Count one','mustard'):'')+'</div>'
+ if(s.tie){
+ const t=s.tie
+ strip+=card('Tie for the road',P.body('Press Space as the marker crosses each knot.')+'<div class="tie">'+[1,2,3].map(i=>'<i class="'+(t.marks.includes(i)?'hit':'')+'" style="left:'+i*25+'%"></i>').join('')+'<b style="left:'+t.elapsed/SERVE.tieS*100+'%"></b></div>'+button(' ','Tie · Space','mustard'))}
  return tags+sign+strip+P.needs({shoulders:r.shoulders/100,beej:r.beej.strength,line:r.beej.line})+(m.down?'':'<div data-act="chart-map">'+P.mini(p.x,p.z)+'</div>'+(r.mode==='van'?P.tag(P.body('Van · '+r.stock.length+' pots'),'bottom:32px;left:44%'):P.bharGauge({front:{n:b.front.length},back:{n:b.back.length},sway:b.a,limit:BHAR.limit,steady:m.steady})))+'<div class="tools row g4">'+controls+'</div><div class="pads">'+(reserve&&dist(p,v.w.town.home)<10?button('restock','Rack · '+reserve):'')+(!m.down?button(' ','Steady · Space',m.steady?'mint':'ink'):button('cover-pots',fx.covered?'Uncover':'Cover')+button('cha','Cha · 10 Tk'))+'</div>'
 }
 export const time=(h:number)=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor((h%1)*60)).padStart(2,'0')

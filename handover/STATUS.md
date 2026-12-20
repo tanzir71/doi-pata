@@ -1,13 +1,13 @@
-# Doi Pata · Milestone 4
+# Doi Pata · Milestone 5
 
 ## Done
 
-Tea stall, plans, helper and bazar, second pan, bills and ending, chart, rickshaw fares, weather and district events. Built the site and resumed the active karai through pouring without console errors.
+Three-plan board with the supplied seasonal calendar and big jobs. Highway, village and mela destinations, deadline settlement, a three-knot tying game and helper. Played from the dawn rack through closing, chose the Mohasthan mela and started cooking with a clean console.
 
 ## Decisions and limits
 
-The first night starts directly with the home plan. Van and counter controls came forward so every purchase works. Rides use a timed transition. The gates share a timetable. Committee rounds only ask for cover and time.
+The destination is shown during a skippable ride. Big jobs stage the stock at the venue with the helper. Local bulk orders use the same packing shortcut as far ones. Ramadan, Eid and puja change demand and crowds as specified.
 
 ## Next
 
-Add the third plan, timed orders, travel and tying.
+Traffic, regulars, changing light and street detail.

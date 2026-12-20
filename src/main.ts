@@ -1,3 +1,5 @@
+import {FAR} from './jobs/generator'
+import {markTie,tickTie} from './sim/market'
 import {events,arrive,ride,environment,gateStops} from './sim/events'
 import {board,bazar,chart,monthCard} from './ui/board'
 import {Plan} from './jobs/types'
@@ -58,7 +60,7 @@ async function start(resume:boolean){
  r=round(w.town,data?.run?.who??who,data?.run?.season??season,data?.run?.seed??seed)
  m=walkState(r);sale=market();fx=events();resumeS=0;if(data){day=morning(r,w.town);r.pose=data.run.pose;m=walkState(r);page='day'}else evening(true)
  }
- room??=new Room(v.kit);await room.init(r)
+ if(r.state!=='day')v.change('','');room??=new Room(v.kit);await room.init(r)
  if(indoors(page==='pause'?paused:page))room.draw(v.renderer,r,night,page==='pause'?paused:page);else {await v.start(r);v.draw(r,m,1,0,sale,fx)}
  save.now();if(resume)pop('Ready to resume');else notice.textContent=''
  }catch(e){console.error(e);pop('Could not open the street. Reload to try again.')}
@@ -91,7 +93,7 @@ function action(a:string){
  if(a==='next'||a==='prev')pin=(pin+(a==='next'?1:56))%57
  if(a==='ride'&&r.mode!=='van'&&ride(v.w.town,r,m,sale,fx,pin,pop)){page='ride';save.now()}
  return}
- if(page==='ride'){if(a==='skip'&&fx.rideTotal-fx.rideS>=STREET.skipS)fx.rideS=0;return}
+ if(page==='ride'){if(a==='skip'&&(fx.rideTo===-2||fx.rideTotal-fx.rideS>=STREET.skipS))fx.rideS=0;return}
  if(page==='closed'||page==='month'){
  if(a==='next'||a==='enter'){
  if(page==='closed'&&receipt.month){page='month';save.now();return}
@@ -123,7 +125,7 @@ function action(a:string){
  m=walkState(r);rebalance();page='load';save.now()}
  }else if(page==='load'){
  if(a==='balance')rebalance()
- if(a==='foot'||a==='van'||a==='shop'){r.mode=a;rebalance()}
+ if((a==='foot'||a==='van'||a==='shop')&&!r.next?.order&&!r.next?.far){r.mode=a;rebalance()}
  if(a.startsWith('shift-')){
  const from=a==='shift-front'?m.bhar.front:m.bhar.back,to=from===m.bhar.front?m.bhar.back:m.bhar.front
  if(!from.length||to.length>=BHAR.perSide)pop('No room on the other tray');else to.push(from.pop()!)
@@ -147,41 +149,50 @@ function action(a:string){
  else if(page==='day'){
  if(a==='escape'){paused=page;page='pause';save.now()}
  else if(resumeS>0)return
- else if(a==='m'||a==='chart'||a==='chart-map'){pin=r.plan.pitch??r.pitch;page='chart'}
+ else if(a==='m'||a==='chart'||a==='chart-map'){if(r.plan.far)pop(FAR[r.plan.far].name);else{pin=r.plan.pitch??r.pitch;page='chart'}}
  else if(a==='cha')pop(act.cha(r)?'Cha · Shoulders rested':'No more cha today')
  else if(a==='cover-pots')fx.covered=!fx.covered
  else if(a===' '&&fx.dog>0){fx.shoo=true;fx.dog=0;pop('The dog wandered off')}
  else if(a==='restock'&&night?.reserve.length&&Math.hypot(r.pose.x-v.w.town.home.x,r.pose.z-v.w.town.home.z)<10){rebalance();pop('Trays filled from the rack')}
+ else if(sale.tie){if(a===' ')markTie(sale)}
  else if(a==='e'&&r.mode!=='shop')setDown(r,m,v.w,pop)
  else if(a==='c')page='slate'
  else if(a==='close')finish()
- else if(/^[1-9]$|^buyer-|^t$|^enter$/.test(a))serve(r,day,m,sale,pop,a)
+ else if(/^[1-9]$|^buyer-|^t$|^enter$|^h$|^deliver$/.test(a))serve(r,day,m,sale,pop,a)
  }
 }
 main.addEventListener('change',e=>{if(e.target instanceof HTMLSelectElement)action('pin-'+e.target.value)})
 function rideCard(){
+ if(fx.rideTo===-2){const f=FAR[r.plan.far!];return '<div class="service p-ink col g8">'+f.by.toUpperCase()+' to '+f.name+' · '+f.km+' km · '+Math.ceil(fx.rideS)+'s<button class="btn p-mustard" data-act="skip">Skip ride</button></div>'}
  return '<div class="service col g4 p-ink">Rickshaw to '+v.w.town.pitches[fx.rideTo].name+' · '+Math.ceil(fx.rideS)+'s'+(fx.rideTotal-fx.rideS>=STREET.skipS?'<button class="btn p-mustard" data-act="skip">Skip ride</button>':'')+'</div>'
 }
 function evening(first=false){
- const data=makePlans(v.w.town,r);day=data.day;plans=data.plans.filter(p=>!p.big);choice=0;fx=events();sale=market();r.hired=r.helper=false;r.mode="foot"
+ v.change("","");const data=makePlans(v.w.town,r);day=data.day;plans=data.plans;choice=0;fx=events();sale=market();r.hired=r.helper=false;r.mode="foot"
  if(first){night=batch(r,day,plans[0]);page='batch'}else{r.state='evening';page='board'}
 }
 function rebalance(){
  const all=[...r.stock,...night.reserve]
+ if(r.next?.order||r.next?.far){r.stock=all;night.reserve=[];m.bhar=pack(all).bhar;return}
  if(r.mode&&r.mode!=='foot'){const cap=r.mode==='van'?72:all.length;r.stock=all.slice(0,cap);night.reserve=all.slice(cap);m.bhar=pack(r.stock).bhar;return}
  const q=pack(all);m.bhar=q.bhar;night.reserve=q.left;r.stock=[...q.bhar.front,...q.bhar.back]
 }
 async function depart(){
  loading=true;resumeS=0
  try{
- act.begin(r);const home=r.mode==="shop"?v.w.pitch("nawabbari"):v.w.town.home
+ act.begin(r);v.change(r.plan.far||'',r.plan.district);const home=r.mode==="shop"?v.w.pitch("nawabbari"):r.plan.big&&!r.plan.far?v.w.town.pitches[r.plan.pitch!]:v.w.town.home
  r.pose={x:home.x,z:home.z,yaw:-1.16};if(r.mode==='shop'){m.down=true;fx.covered=true}
  if(r.mode==='van'){const [x,z]=v.w.intoRoad(home.x,home.z);for(let i=0;i<14&&v.w.toKerb(r.pose.x,r.pose.z)<1;i++){r.pose.x+=x*.5;r.pose.z+=z*.5}}
  m.prev={...r.pose};sale=market()
- await v.start(r);page='day';save.now();pop('E to set down · Enter to sell')
+ await v.start(r)
+ if(r.plan.big)m.down=true
+ sale.sec=(r.hour%1)*50;r.hour=Math.floor(r.hour)
+ if(r.plan.far){page='ride';fx.rideS=fx.rideTotal=7;fx.rideTo=-2;v.draw(r,m,1,0,sale,fx)}
+ else{page='day';pop(m.down?'Enter to serve':'E to set down · Enter to sell')}
+ save.now()
  }finally{loading=false;dirty=true}
 }
 function finish(){
+ if(r.plan.order&&!r.plan.order.done)act.settleOrder(r)
  if(night?.reserve.length){r.stock.push(...night.reserve);night.reserve=[]}
  r.stock=r.stock.filter(p=>!p.sweetH);for(const p of r.stock)p.sweetH=1
  receipt=closeDay(r,day);page='closed';dirty=true;save.now()
@@ -229,7 +240,7 @@ function frame(ms:number){
  }
  else if(page==='ride'){
  fx.rideS-=dt;dirty=true
- if(fx.rideS<=0){arrive(v.w.town,r,m,fx,sale,day);page='day';save.now()}}
+ if(fx.rideS<=0){if(fx.rideTo===-2)fx.rideTo=-1;else arrive(v.w.town,r,m,fx,sale,day);page='day';save.now()}}
  else if(page==='day'){
  input.x=dx+on('d','arrowright')-on('a','arrowleft');input.y=dy+on('s','arrowdown')-on('w','arrowup')
  input.lean=held.has('shift')||Math.hypot(dx,dy)>.96;input.steady=held.has(' ')
@@ -238,6 +249,7 @@ function frame(ms:number){
  walk(r,m,v.w,v.near,input,WALK.stepS,pop)
  environment(v.w,r,day,m,sale,fx,WALK.stepS,pop);gateStops(v.w,m,r,fx)
  v.people.move(r.pose,WALK.stepS);left-=WALK.stepS
+ tickTie(r,day,m,sale,WALK.stepS,pop)
  if(tickMarket(r,day,m,sale,v.w.town,WALK.stepS)){finish();break}
  }
  v.draw(r,m,left/WALK.stepS,dt,sale,fx)
