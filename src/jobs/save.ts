@@ -9,7 +9,7 @@ const pack = (data:unknown, n:number) => { const body = JSON.stringify(data); re
 function unpack(text:string) {
   try { const o = JSON.parse(text); if (hash(o.body) !== o.sum || o.v > SAVE.version) return null; let d = JSON.parse(o.body); for (let v = o.v; v < SAVE.version; v++) d = MIGRATE[v] ? MIGRATE[v](d) : d; return { n: o.n, data: d }; } catch { return null; }
 }
-const toB64 = (s:string) => btoa(String.fromCharCode(...new TextEncoder().encode(s))); const fromB64 = (s:string) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
+const toB64 = (s:string) => {let b='';for(const x of new TextEncoder().encode(s))b+=String.fromCharCode(x);return btoa(b)}; const fromB64 = (s:string) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
 
 /** @param {Storage} [storage] pass a fake in tests. If the browser refuses storage, play goes on and persistent is false: say so on the title screen. */
 export function makeSaves(storage?:Store) {
@@ -21,7 +21,7 @@ export function makeSaves(storage?:Store) {
   const api = {
     get persistent() { return persistent; },
     /** Autosave. If storage is full, drop the oldest half of past runs and try once more. */
-    saveRun(run:unknown) { const [top] = slots(); const n = (top ? top[1].n : 0) + 1; const k = top && top[0] === 'a' ? K.b : K.a; if (write(k, run, n)) return true; const r = api.runs(); write(K.runs, r.slice(0, Math.ceil(r.length / 2))); return write(k, run, n); },
+    saveRun(run:unknown) { const [top] = slots(); const n = (top ? top[1].n : 0) + 1; const k = top && top[0] === 'a' ? K.b : K.a; if (write(k, run, n)) return true; const r = api.runs(); write(K.runs, r.slice(0, Math.ceil(r.length / 2))); if(write(k,run,n))return true;persistent=false;return false; },
     /** The newest save that reads back clean, or null. */
     loadRun() { const [top] = slots(); return top && !top[1].data.over ? top[1].data : null; },
     clearRun() { for (const k of [K.a, K.b]) try { st!.removeItem(k); } catch { /* nothing to clear */ } },

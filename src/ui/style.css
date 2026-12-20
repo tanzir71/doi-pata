@@ -34,3 +34,10 @@ button:focus-visible,[data-act]:focus-visible{outline:4px solid var(--mint)}
 }
 @media(max-width:700px){[data-name=Bhar]{bottom:150px!important}.tools{top:104px}.card .choice{min-width:40%}.home{background:rgba(27,34,38,.9)}}
 @media(min-width:2201px){main,.mark,#notice{zoom:1.5}}
+.strip,.service{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);max-width:95%;overflow:auto;touch-action:pan-x}
+.strip .choice{min-width:74px;padding:2px 4px}
+.service{bottom:140px;white-space:nowrap}
+[data-name=Want]{white-space:nowrap}
+.card [data-name=Perforation]{width:100%}
+.card>*{flex-shrink:0}
+@media(max-height:550px){.strip{bottom:4px}.service{left:auto;right:8px;bottom:48px;transform:none;flex-direction:column}.strip .choice{min-width:56px}.strip{max-width:66%}}

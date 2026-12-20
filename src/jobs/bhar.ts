@@ -2,7 +2,7 @@
 // Pure: no drawing, no clock. The game calls step() at its fixed 60 Hz with what the walker did.
 import { BHAR, SIZE } from '../tuning';
 /** front, back: lists of pots, each { size, kind, state }. A hari weighs 1.8 sora, a cup 0.22. */
-export type Pot={size:keyof typeof SIZE,kind:'lal'|'shada'|'tok',state:string,tied?:boolean}
+export type Pot={size:keyof typeof SIZE,kind:'lal'|'shada'|'tok',state:string,tied?:boolean,age?:number,bitter?:boolean,sweetH?:number,serial?:number}
 export type Bhar=ReturnType<typeof newBhar>
 export type Bump=keyof typeof BHAR.bump
 export const newBhar = (front:Pot[] = [], back:Pot[] = []) => ({ front, back, a: 0, v: 0, peak: 0, lost: [] as Pot[] });

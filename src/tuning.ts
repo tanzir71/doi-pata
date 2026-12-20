@@ -6,8 +6,8 @@ export const START = { money: 2400, marks: 3, name: 1.6, elsewhere: 1.0, shoulde
 // After paying, half of what is over homeAbove goes home too. Savings never pile up into a run that cannot end. The milk account comes on top of it, see MILK
 export const DUES = { base: 5600, climb: 1.2, knee: 2.6, keep: 800, homeAbove: 9000, homeShare: .5, late: 800, lateFrom: 8, at: (m:number) => Math.round((DUES.base * (1 + DUES.climb * Math.log(1 + m / DUES.knee)) + DUES.late * Math.max(0, m - DUES.lateFrom)) / 100) * 100 };
 // Milk on account from the gowala, paid at the month's end with the dues. Three short months and he stops coming: the run is over
-export const MILK = { price: 60, supply: [40, 70], step: 10, maxNight: 120, creditCap: 60000, season: { winter: .92, spring: 1, summer: 1.12, monsoon: 1.04 }, ramadan: 1.15, watered: .85 };
-export const COST = { sugarKg: 140, sugarPerL: .15, woodPerL: 5, pots: { cup: 8, sora: 14, hari: 30 }, potSwing: [.9, 1.15], beejBuy: 120 };
+export const MILK = { price: 60, supply: [40, 70] as [number,number], step: 10, maxNight: 120, creditCap: 60000, season: { winter: .92, spring: 1, summer: 1.12, monsoon: 1.04 }, ramadan: 1.15, watered: .85 };
+export const COST = { sugarKg: 140, sugarPerL: .15, woodPerL: 5, pots: { cup: 8, sora: 14, hari: 30 }, potSwing: [.9, 1.15] as [number,number], beejBuy: 120 };
 // Recipes. reduce: share of the milk left when it is taken off the fire, the good window. yieldPerL: sora a litre makes at the middle of that window. price: what a hawker asks for a sora; a hari is HARI times, a cup CUP times
 export const KIND = {
   shada: { reduce: [.62, .7], yieldPerL: .78, price: 190, sugar: true, colour: 0 },
@@ -45,7 +45,7 @@ export const HEAT = { at: (n:number) => Math.min(4.0, 1 + .68 * Math.log(1 + n /
 export const SAVE = { key: 'doi-pata', everyS: 20, keepRuns: 50, version: 1 };
 // Fifteen districts. crowd: buyers an hour who would stop for a doi seller with a fair name, for 6-9, 9-12, 12-15, 15-18, 18-21.
 // taste: shada, lal, tok. size: cup, sora, hari. purse: how high a price they accept. sellers: others selling doi nearby. who: the people you see. travel: share who want it tied for a journey
-export const DISTRICT = {
+export const DISTRICT:Record<string,{crowd:number[],taste:number[],size:number[],purse:number,sellers:number,travel:number,who:string[]}> = {
   satmatha:      { crowd: [6, 10, 9, 9, 7], taste: [.35, .5, .15], size: [.25, .6, .15], purse: 1.05, sellers: 3, travel: .2, who: ['office_man', 'student_boy', 'aunty', 'traveler', 'uncle'] },
   nawabbari:     { crowd: [5, 8, 7, 8, 6], taste: [.3, .6, .1], size: [.1, .6, .3], purse: 1.15, sellers: 4, travel: .25, who: ['aunty', 'uncle', 'traveler', 'office_woman', 'grandma'] },
   fatehali:      { crowd: [9, 10, 6, 5, 3], taste: [.4, .4, .2], size: [.15, .55, .3], purse: .95, sellers: 2, travel: 0, who: ['aunty', 'farmer', 'uncle', 'grandma', 'hotel_cook'] },
@@ -65,14 +65,15 @@ export const DISTRICT = {
 export const DEMAND = 1.45;   // one knob for how many people want doi at all. Bogura eats a lot of it
 export const SUBSTITUTE = .6;   // offered another kind of the same size, this share take it
 export const BLOCKS = [[6, 9], [9, 12], [12, 15], [15, 18], [18, 21]]; export const blockOf = (h:number) => BLOCKS.findIndex(([a, b]) => h >= a && h < b);
-export const SEASON = {   // one a month, in this order, starting where the player chose. Ramadan comes as its own month, see RAMADAN
+export const SEASON:Record<string,{crowd:number[],taste:number[],sky:Record<string,number>,weddings:number}> = {   // one a month, in this order, starting where the player chose. Ramadan comes as its own month, see RAMADAN
   winter:  { crowd: [1.1, 1.25, 1.2, 1.1, .9], taste: [1, 1.15, .8], sky: { clear: 6, fog: 4 }, weddings: 1.6 },
   spring:  { crowd: [1, 1.1, 1, 1.05, 1], taste: [1, 1.05, 1], sky: { clear: 7, hot: 2, storm: 1 }, weddings: 1.2 },
   summer:  { crowd: [1.15, .95, .7, .9, 1.1], taste: [1, .85, 1.5], sky: { clear: 4, hot: 5, storm: 2 }, weddings: .6 },
   monsoon: { crowd: [1, .95, .9, .95, .85], taste: [1, .95, 1.2], sky: { clear: 3, drizzle: 3, rain: 5 }, weddings: .5 },
 };
-export const SEASONS = ['winter', 'spring', 'summer', 'monsoon'];
+export const SEASONS:string[] = ['winter', 'spring', 'summer', 'monsoon'];
 // Ramadan: a month of its own every twelfth month, a month earlier each game year, as it moves through the real calendar. Days are quiet, afternoons want tok doi for iftar, and it ends with Eid morning
 export const RAMADAN = { every: 12, first: 7, crowd: [.5, .45, .6, 2.1, .3], taste: [.7, .6, 3.2] };
 export const WALK={stepS:1/60,maxFrameS:.12,responseHz:3.84,turnRadS:4.4,halfM:.8,radiusM:.4,warningM:12,bumpM:.82,stepM:1.65,viewM:16,sellViewM:13,leanM:7,camHz:3.8,shadowM:28,hudS:.1,tagS:1.5}
+export const TRADE={approachS:2,readS:1,doubtS:5,leaveS:2,eatS:8,resumeS:3,firstPots:23,queueCap:5}
 

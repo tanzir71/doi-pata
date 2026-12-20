@@ -1,13 +1,13 @@
-# Doi Pata · Milestone 1
+# Doi Pata · Milestone 2
 
 ## Done
 
-Playable walk from Chelopara, selectable maker and season, map and street props, keyboard and touch controls, balance, bumps, pause and local saves. The production build played without console errors.
+Seeded buyers approach, read the slate, accept tastes, wait and buy. The pot strip, cash, tips, turning, past runs and backup files use the supplied job rules. The production morning and slate opened without console errors.
 
 ## Decisions and limits
 
-The title uses the supplied engine frame. Gates are static and the first crowd is simple pending the street milestones. The public repository follows Garam Tawa and keeps working references and research local. In the karai reference it was easy to take a pan off too early, so the night should show the target next to the action.
+A fixed 23-pot load starts each morning until the night is playable. Distinct kinds and sizes have their own keys, up to nine when the load is mixed. The pure setting module moved forward because the run imports it. Early walk saves keep the maker, seed and position.
 
 ## Next
 
-Add the morning trade, prices, the closing tin and backups.
+Cook at a single chula, cover the batch and load the trays.

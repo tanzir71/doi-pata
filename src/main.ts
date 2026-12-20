@@ -1,3 +1,11 @@
+import {round,morning,market,serve,repair,tickMarket,closeDay,Receipt} from './sim/market'
+import {act,summary} from './jobs/run'
+import {makeDay} from './jobs/generator'
+import type {Day,Kind} from './jobs/types'
+import {slate,closeCard,past,ended} from './ui/screens'
+import {backup,restore} from './ui/export'
+import {TRADE} from './tuning'
+let sale=market(),day:Day,receipt:Receipt,resumeS=0,paused='day'
 import {Timer} from 'three'
 import './ui/style.css'
 import {panelCss} from './ui/pixel.js'
@@ -6,7 +14,7 @@ import {loadWorld} from './world'
 import {View} from './render/view'
 import {makeSaves,autosave} from './jobs/save'
 import {newSeed} from './jobs/rng'
-import {Walk,Run,walkState,round,walk,setDown} from './sim/street'
+import {Walk,Run,walkState,walk,setDown} from './sim/street'
 import {WALK} from './tuning'
 const main=document.querySelector('main')!,notice=document.querySelector<HTMLElement>('#notice')!
 const styles=document.createElement('style');styles.textContent=panelCss();document.head.append(styles)
@@ -16,13 +24,13 @@ let page='title',who='m',season='spring',seed=newSeed(),r:Run,m:Walk,v:View,dirt
 let toast=0
 function pop(s:string){notice.className='p-ink';notice.textContent=s;clearTimeout(toast);toast=window.setTimeout(()=>{notice.className='';notice.textContent=''},WALK.tagS*1000)}
 function paint(){
- const s=page==='title'?title(!!saves.loadRun(),saves.persistent):page==='new'?setup(who,season,seed):page==='pause'?pause():hud(r,m,v)
+ const s=page==='title'?title(!!saves.loadRun(),saves.persistent):page==='new'?setup(who,season,seed):page==='runs'?past(saves.runs()):page==='closed'?closeCard(r,receipt):page==='over'?ended(r):page==='slate'?slate(r,sale,day):page==='pause'?pause():hud(r,m,v,sale,day)
  if(s!==previous){main.innerHTML=s;previous=s}
  document.body.classList.toggle('touch',page==='day'&&!m.down&&matchMedia('(any-pointer:coarse)').matches)
  dirty=false
 }
 let previous=''
-const save=autosave(saves,()=>r&&page!=='title'&&page!=='new'?{run:r,screen:'day',walk:m}:null)
+const save=autosave(saves,()=>r&&!['title','new','runs','over'].includes(page)?{run:r,screen:page==='pause'?paused:page,walk:m,sale,day,receipt}:null)
 let loading=false
 async function start(resume:boolean){
  loading=true;pop('Opening the street…')
@@ -30,16 +38,37 @@ async function start(resume:boolean){
  const w=await world
  if(!v){v=new View(w);await v.init()}
  const data=resume?saves.loadRun():null
- r=data?.run??round(w,who,season,seed);m=data?.walk??walkState(r)
- await v.start(r)
- page='day';save.now();pop('WASD or arrows to walk · Space to steady')
+ if(data?.run?.plan!==undefined){
+ r=data.run;m=data.walk;sale=data.sale;day=data.day;receipt=data.receipt;repair(m,r)
+ paused=data.screen;resumeS=TRADE.resumeS;page='pause'
+ }else{
+ r=round(w.town,data?.run?.who??who,data?.run?.season??season,data?.run?.seed??seed)
+ day=morning(r,w.town)
+ if(data){r.pose=data.run.pose;r.stats.metres=data.run.stats.metres}
+ m=walkState(r);sale=market();page='day'
+ }
+ await v.start(r);v.draw(r,m,1,0,sale)
+ save.now();pop(resume?'Ready to resume':'Set down with E to sell')
  }catch(e){console.error(e);pop('Could not open the street. Reload to try again.')}
  finally{loading=false;dirty=true}
 }
 function action(a:string){
  if(loading||a==='k')return
  dirty=true
+ if(a==='export'){backup(saves);return}
+ if(a==='import'){restore(saves,t=>{pop(t);dirty=true});return}
+ if(a==='runs'){page='runs';return}
  if(a==='title'){save.now();page='title';return}
+ if(page==='over'&&a==='again'){seed=r.seed;season=r.season;who=r.who;void start(false);return}
+ if(page==='runs'){if(a==='escape')page='title';return}
+ if(page==='closed'){
+ if(a==='next'||a==='enter'){
+ if(r.over){saves.addRun(summary(r,Date.now()));saves.clearRun();page='over';return}
+ day=morning(r,v.w.town);m=walkState(r);sale=market();page='day';save.now()}
+ return}
+ if(page==='slate'){if(a==='c'||a==='escape')page='day'
+ else if(/^(less|more)-/.test(a))act.chalk(r,a.split('-')[1] as Kind,a.startsWith('less')?-1:1)
+ return}
  if(page==='title'){
  if(a==='new'){seed=newSeed();page='new'}
  if(a==='resume')void start(true)
@@ -49,9 +78,18 @@ function action(a:string){
  if(a==='seed')seed=newSeed()
  if(a==='start'||a==='enter')void start(false)
  if(a==='escape')page='title'
- }else if(page==='pause'){if(a==='play'||a==='escape')page='day'}
- else if(a==='escape'){page='pause';save.now()}
+ }else if(page==='pause'){if(a==='play'||a==='escape')page=paused;else if(a==='close'&&paused==='day')finish()}
+ else if(page==='day'){
+ if(a==='escape'){paused=page;page='pause';save.now()}
+ else if(resumeS>0)return
  else if(a==='e')setDown(r,m,v.w,pop)
+ else if(a==='c')page='slate'
+ else if(a==='close')finish()
+ else if(/^[1-9]$|^buyer-|^t$|^enter$/.test(a))serve(r,day,m,sale,pop,a)
+ }
+}
+function finish(){
+ receipt=closeDay(r,day);page='closed';dirty=true;save.now()
 }
 const held=new Set<string>(),pad=new Map<number,string>()
 let dx=0,dy=0,stickId=-1
@@ -84,15 +122,17 @@ const input={x:0,y:0,lean:false,steady:false}
 const on=(a:string,b:string)=>+(held.has(a)||held.has(b))
 function frame(ms:number){
  timer.update(ms);const dt=Math.min(WALK.maxFrameS,timer.getDelta())
- if(page==='day'){
+ if(loading){requestAnimationFrame(frame);return} if(page==='day'&&resumeS>0){resumeS-=dt;pop(resumeS>0?'Starting in '+Math.ceil(resumeS):'Go')}
+ else if(page==='day'){
  input.x=dx+on('d','arrowright')-on('a','arrowleft');input.y=dy+on('s','arrowdown')-on('w','arrowup')
  input.lean=held.has('shift')||Math.hypot(dx,dy)>.96;input.steady=held.has(' ')
  left+=dt
  while(left>=WALK.stepS){
  walk(r,m,v.w,v.near,input,WALK.stepS,pop)
  v.people.move(r.pose,WALK.stepS);left-=WALK.stepS
+ if(tickMarket(r,day,m,sale,v.w.town,WALK.stepS)){finish();break}
  }
- v.draw(r,m,left/WALK.stepS,dt)
+ v.draw(r,m,left/WALK.stepS,dt,sale)
  refresh-=dt;if(refresh<0){refresh=WALK.hudS;dirty=true}
  }
  if(dirty)paint()
@@ -100,3 +140,4 @@ function frame(ms:number){
 }
 await Promise.all([document.fonts.load("700 20px 'Anek Bangla'",'দই পাতা'),document.fonts.load("27px 'Jersey 15'"),document.fonts.load("56px 'Jersey 10'")])
 requestAnimationFrame(frame)
+

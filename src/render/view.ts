@@ -1,3 +1,4 @@
+import type {Market} from '../sim/market'
 import * as T from 'three'
 import {MOOD,U,C,setLamps} from './look.js'
 import {terrain} from './terrain.js'
@@ -82,7 +83,7 @@ export class View{
  if(score>best){best=score;this.target.x=x;this.target.z=z}}
  }
  project(p:Point,y=2){const v=this.ref.set(p.x,y,p.z).project(this.cam);return 'left:'+((1+v.x)*50)+'%;top:'+((1-v.y)*50)+'%;transform:translate(-50%,-100%)'}
- draw(r:Run,m:Walk,f:number,dt:number){
+ draw(r:Run,m:Walk,f:number,dt:number,market:Market){
  const p=r.pose,k=this.kit,c=this.center,cam=this.cam
  if(dist(this.patch,p)>9)this.rebuild(p)
  if(dist(this.lastFocus,p)>1.5){this.focus(p);Object.assign(this.lastFocus,p)}
@@ -115,7 +116,11 @@ export class View{
  const q=list[i],spot=pole.getObjectByName(side+'_'+i)
  if(!spot)continue
  const v=this.ref.setFromMatrixPosition(spot.matrixWorld)
- k.add(q.size+'_'+(q.tied?'tied':q.kind==='tok'&&q.size!=='sora'?'shada':q.kind),v.x,v.z,yaw,1,1,v.y)}}
+ k.add(q.size+'_'+(q.tied?'tied':q.kind==='tok'&&q.size!=='sora'?'shada':q.kind),v.x,v.z,yaw,1,1,v.y,0,q.state==="turning"?0xffc26a:q.state==="sour"?0x88bfea:0xffffff)}}
+ for(const q of market.queue){
+ k.add(q.who,q.x,q.z,q.status==='leaving'?Math.PI:q.status==='unsure'?Math.sin(q.time*8)*.4+.8:.8)
+ if(q.status==='eating')k.add('cup_lal',q.x+.24,q.z+.28,0,1,1,1.35)
+ }
  k.finish();this.renderer.render(this.scene,cam)
  }
  lastFocus={x:Infinity,z:0}

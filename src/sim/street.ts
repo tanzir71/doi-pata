@@ -15,12 +15,9 @@ export function hazards(w:World){
  out.push({x,z,yaw:w.laneHeading(x,z)+Math.PI/2,type:d>3&&hash(i,j,3)<.4?'breaker':'pothole',hit:false})}
  return out
 }
-export function round(w:World,who:string,season:string,seed:string){
- const pose={x:w.town.home.x,z:w.town.home.z,yaw:-1.16}
- const stock=Array.from({length:24},(_,i):Pot=>({kind:i%3?'lal':'shada',size:'sora',state:'set'}))
- return {who,season,seed,pose,stats:{pots:0,months:0,lost:0,metres:0},money:2400,account:0,shoulders:100,beej:{strength:.8,line:0},day:0,state:'day',hour:6,stock,streak:1}
-}
-export type Run=ReturnType<typeof round>
+import type {Run} from '../jobs/types'
+export type {Run}
+import {act} from '../jobs/run'
 export const walkState=(r:Run)=>({bhar:pack(r.stock).bhar,prev:{...r.pose},speed:0,down:false,wait:0,prevA:0,steady:false,clock:0})
 export type Walk=ReturnType<typeof walkState>
 export type Input={x:number,y:number,lean:boolean,steady:boolean}
@@ -49,13 +46,13 @@ export function walk(r:Run,m:Walk,w:World,near:Hazard[],input:Input,dt:number,po
  else if(fits(w,p.x+dx,p.z,p.yaw))p.x+=dx
  else if(fits(w,p.x,p.z+dz,p.yaw))p.z+=dz
  else if(!fits(w,p.x,p.z,p.yaw)&&w.open(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz}
- const moved=dist(m.prev,p);r.stats.metres+=moved;r.shoulders=Math.max(0,r.shoulders-moved*SHOULDERS.metre)
+ const moved=dist(m.prev,p);act.move(r,r.pitch,moved)
  let bump:Bump|null=null
  for(const h of near){const d=dist(p,h);if(d>WALK.warningM)h.hit=false
  if(!h.hit&&d<(h.type==='breaker'?1.7:WALK.bumpM)){bump=h.type;h.hit=true}}
  const result=step(b,dt,{speed:m.speed,accel:(m.speed-old)/dt,turn:turn/dt,lean,steady,bump})
- if(result.lost){r.stats.lost++;r.streak=1;r.stock=[...b.front,...b.back];pop('A pot jumped off')}
- else if(result.clean){r.streak=Math.min(TIP.streakCap,r.streak+TIP.streakStep);pop('+0.05 Clean step')}
+ if(result.lost){act.lose(r,result.lost);pop('A pot jumped off')}
+ else if(result.clean){act.clean(r);pop('+0.05 Clean step')}
 }
 export class People{
  walkers: (Pose & {dir:number,model:string,offset:number})[]=[]
