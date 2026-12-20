@@ -1,0 +1,1 @@
+export const text={tagline:'Carry clay pots of doi through Bogura.',intro:'Walk from Chelopara over the bridge to Fateh Ali Bazar. Hold Space to steady the bhar on rough ground.',noSave:'Storage blocked. This run lasts until the page closes.'}

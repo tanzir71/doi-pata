@@ -1,0 +1,10 @@
+node_modules
+_to_delete
+.DS_Store
+handover/*
+!handover/STATUS.md
+!handover/credits.md
+reference/
+START_HERE.md
+AGENTS.md
+.qa/

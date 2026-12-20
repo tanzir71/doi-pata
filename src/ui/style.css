@@ -1,0 +1,36 @@
+@import './pixel.css';
+html,body,main,canvas{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+body{user-select:none;touch-action:none;font:18.667px/20px 'Jersey 10';background:var(--ink);color:var(--paper)}
+.mark{z-index:20}
+button{color:inherit;background:none;border:none;padding:0;font:inherit}
+button,[data-act]{cursor:pointer}
+button:focus-visible,[data-act]:focus-visible{outline:4px solid var(--mint)}
+.btn{height:auto;min-height:42px;justify-content:center}
+.btn:active{transform:translateY(2px)}
+.btn.p-ink,.btn.p-slot,.btn.p-line,.btn.p-pick{padding-bottom:0}
+.btn:hover{color:var(--teal)}
+.btn.p-ink:hover,.btn.p-slot:hover{color:var(--mint)}
+.home{position:absolute;inset:0 auto 0 0;width:min(100%,510px);background:var(--ink);padding:clamp(18px,5vw,72px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:26px;overflow:auto;touch-action:pan-y}
+.home nav{width:100%;align-items:stretch}
+.home h1{margin:0}
+.cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(27,34,38,.56);padding:12px 12px 40px}
+.card{max-width:min(720px,100%);max-height:100%;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:14px 18px 18px}
+.card .row{flex-wrap:wrap}
+.card button{flex-shrink:0}
+.card>.row{justify-content:space-between}
+.choice{padding:6px;align-items:center;flex:1}
+#notice{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);max-width:90%;pointer-events:none;z-index:12}
+.tools{position:absolute;left:50%;top:16px;transform:translateX(-50%);justify-content:center;flex-wrap:wrap}
+.pads{position:absolute;bottom:46px;right:190px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+#stick{position:absolute;left:20px;bottom:26px;width:112px;height:112px;display:none}
+#stick span{position:absolute;width:44px;height:44px;left:26px;top:26px}
+.touch #stick{display:block}
+.touch [data-name=Needs]{bottom:160px!important}
+@media(max-height:655px){.home{gap:10px;padding:14px 36px;width:min(410px,100%)}.home .credit{display:none}.home h1 svg{width:128px;height:110px}.card{gap:6px;padding:6px 10px 10px}}
+@media(max-width:1120px),(max-height:550px){
+[data-name=Needs],[data-name="Chart window"]{display:none}
+.pads{right:12px;bottom:40px}.tools{top:64px;width:100%}
+[data-name=Bhar]{bottom:8px!important}
+}
+@media(max-width:700px){[data-name=Bhar]{bottom:150px!important}.tools{top:104px}.card .choice{min-width:40%}.home{background:rgba(27,34,38,.9)}}
+@media(min-width:2201px){main,.mark,#notice{zoom:1.5}}
