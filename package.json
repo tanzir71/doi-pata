@@ -6,7 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node offline.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "tsx --test tests/*.test.ts && tsx tests/test.mjs",
+    "test:browser": "node tests/play.mjs",
+    "test:destinations": "tsx tests/destinations.mjs",
+    "test:day": "node tests/day.mjs",
+    "test:streets": "tsx tests/streets.mjs",
+    "test:routes": "tsx tests/routes.mjs"
   },
   "dependencies": {
     "three": "0.187.0"
