@@ -1,3 +1,4 @@
+import {CITY,DISTRICT,blockOf} from '../tuning'
 import {MOVE} from '../tuning'
 import {World,Point,hash} from '../world'
 import {BHAR,LIMITS,SHOULDERS,TIP,WALK} from '../tuning'
@@ -62,19 +63,21 @@ export function walk(r:Run,m:Walk,w:World,near:Hazard[],input:Input,dt:number,po
 export class People{
  walkers: (Pose & {dir:number,model:string,offset:number})[]=[]
  constructor(public w:World){}
- move(p:Point,dt:number){
+ serial=0
+ move(p:Point,dt:number,r:Run,district:string){
+ const D=DISTRICT[district]||DISTRICT.chelopara,busy=r.plan.big,cap=busy?CITY.busyPeople:Math.min(CITY.peopleMax,CITY.peopleMin+5*(D.crowd[blockOf(r.hour)]||0))
  const w=this.w,l=this.walkers
  for(let i=l.length-1;i>=0;i--){
- const a=l[i];if(dist(p,a)>38){l.splice(i,1);continue}
- const [x,z]=w.intoRoad(a.x,a.z),s=w.toKerb(a.x,a.z),k=Math.max(-1,Math.min(1,(-a.offset-s)*2)),d=dist(a,p)
+ const a=l[i];if(dist(p,a)>CITY.walkerRadiusM||l.length>cap&&dist(p,a)>25){l.splice(i,1);continue}
+ const x=w.toKerb(a.x+1.5,a.z)-w.toKerb(a.x-1.5,a.z),z=w.toKerb(a.x,a.z+1.5)-w.toKerb(a.x,a.z-1.5),s=w.toKerb(a.x,a.z),k=Math.max(-1,Math.min(1,(-a.offset-s)*2)),d=dist(a,p)
  a.yaw=Math.atan2(-z*a.dir,x*a.dir)
- const X=a.x+dt*(Math.sin(a.yaw)+x*k+(d<1.8?(a.x-p.x)*2:0)),Z=a.z+dt*(Math.cos(a.yaw)+z*k+(d<1.8?(a.z-p.z)*2:0))
+ const X=a.x+dt*(Math.sin(a.yaw)+x*k*.33+(d<1.8?(a.x-p.x)*2:0)),Z=a.z+dt*(Math.cos(a.yaw)+z*k*.33+(d<1.8?(a.z-p.z)*2:0))
  if(w.open(X,Z)&&w.toKerb(X,Z)<-.3){a.x=X;a.z=Z}else a.dir*=-1
  }
- if(l.length<110){const start=l.length===0
- for(let i=0;i<(start?4000:60)&&l.length<110;i++){
- const x=p.x+(Math.random()-.5)*64,z=p.z+(Math.random()-.5)*64,s=w.toKerb(x,z)
- if(s>-.6||s< -3.2||!w.open(x,z)||Math.hypot(x-p.x,z-p.z)<(start?2:24)||l.some(q=>Math.hypot(q.x-x,q.z-z)<1))continue
- l.push({x,z,dir:i%2?-1:1,offset:-s,model:['uncle','student_boy','aunty','office_man','student_girl','farmer'][i%6],yaw:w.laneHeading(x,z)})}}
+ if(l.length<cap){const start=l.length===0
+ for(let i=0;i<(start?4000:60)&&l.length<cap;i++){
+ const seq=this.serial++,x=p.x+(hash(seq,17)-.5)*64,z=p.z+(hash(seq,18)-.5)*64,s=w.toKerb(x,z)
+ if(s>-.6||s< -3.2&&!busy||!w.open(x,z)||Math.hypot(x-p.x,z-p.z)<(start?2:24)||l.some(q=>Math.hypot(q.x-x,q.z-z)<1))continue
+ l.push({x,z,dir:i%2?-1:1,offset:-s,model:D.who[seq%D.who.length],yaw:w.laneHeading(x,z)})}}
  }
 }

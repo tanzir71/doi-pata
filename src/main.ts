@@ -54,14 +54,14 @@ async function start(resume:boolean){
  if(!v){v=new View(w);await v.init()}
  const data=resume?saves.loadRun():null
  if(data?.run?.plan!==undefined){night=data.karai;fx=data.fx??events();plans=data.plans??[];choice=data.choice??0;pin=data.pin??0;
- r=data.run;m=data.walk;sale=data.sale;day=data.day;receipt=data.receipt;if(r.state==="day")repair(m,r)
+ r=data.run;m=data.walk;sale=Object.assign(market(),data.sale);day=data.day;receipt=data.receipt;if(r.state==="day")repair(m,r)
  paused=data.screen;resumeS=TRADE.resumeS;page='pause'
  }else{
  r=round(w.town,data?.run?.who??who,data?.run?.season??season,data?.run?.seed??seed)
  m=walkState(r);sale=market();fx=events();resumeS=0;if(data){day=morning(r,w.town);r.pose=data.run.pose;m=walkState(r);page='day'}else evening(true)
  }
  if(r.state!=='day')v.change('','');room??=new Room(v.kit);await room.init(r)
- if(indoors(page==='pause'?paused:page))room.draw(v.renderer,r,night,page==='pause'?paused:page);else {await v.start(r);v.draw(r,m,1,0,sale,fx)}
+ if(indoors(page==='pause'?paused:page))room.draw(v.renderer,r,night,page==='pause'?paused:page);else {await v.start(r);v.draw(r,m,1,0,sale,fx,day)}
  save.now();if(resume)pop('Ready to resume');else notice.textContent=''
  }catch(e){console.error(e);pop('Could not open the street. Reload to try again.')}
  finally{loading=false;dirty=true}
@@ -186,7 +186,7 @@ async function depart(){
  await v.start(r)
  if(r.plan.big)m.down=true
  sale.sec=(r.hour%1)*50;r.hour=Math.floor(r.hour)
- if(r.plan.far){page='ride';fx.rideS=fx.rideTotal=7;fx.rideTo=-2;v.draw(r,m,1,0,sale,fx)}
+ if(r.plan.far){page='ride';fx.rideS=fx.rideTotal=7;fx.rideTo=-2;v.draw(r,m,1,0,sale,fx,day)}
  else{page='day';pop(m.down?'Enter to serve':'E to set down · Enter to sell')}
  save.now()
  }finally{loading=false;dirty=true}
@@ -248,11 +248,11 @@ function frame(ms:number){
  while(left>=WALK.stepS){
  walk(r,m,v.w,v.near,input,WALK.stepS,pop)
  environment(v.w,r,day,m,sale,fx,WALK.stepS,pop);gateStops(v.w,m,r,fx)
- v.people.move(r.pose,WALK.stepS);left-=WALK.stepS
+ v.people.move(r.pose,WALK.stepS,r,sale.district);v.traffic.tick(r,m,v.people,fx,WALK.stepS);left-=WALK.stepS
  tickTie(r,day,m,sale,WALK.stepS,pop)
  if(tickMarket(r,day,m,sale,v.w.town,WALK.stepS)){finish();break}
  }
- v.draw(r,m,left/WALK.stepS,dt,sale,fx)
+ v.draw(r,m,left/WALK.stepS,dt,sale,fx,day)
  refresh-=dt;if(refresh<0){refresh=WALK.hudS;dirty=true}
  }
  if(dirty)paint()

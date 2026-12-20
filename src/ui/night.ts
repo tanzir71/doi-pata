@@ -42,7 +42,7 @@ export function roomUI(page:string,r:Run,n:Night,d:Day,m:Walk){
  if(page==='lift')return place+'<div class="service">'+button('lift','Lift the domes · Enter','mustard')+'</div>'
  if(page==='dawn'){
  const b=r.setting!,pots=b.pots
- return card('At dawn · '+b.warm+'°C',P.body(pots.length+' pots · '+(b.why.join(' · ')||'The batch set in the right temperature range'))+
+ return card('At dawn · '+b.warm+'°C',P.body(pots.length+' pots · '+(b.why.map(x=>x==='killed'?'Beej added too hot':x==='thin'?'Milk taken off too early':x).join(' · ')||'The batch set in the right temperature range'))+
  '<div class="rack row g4">'+pots.map(p=>'<div class="col" title="'+p.kind+' '+p.size+' · '+p.state+'">'+P.spr(P.potS(p),48,36)+'<i style="height:6px;background:'+P.STATE[p.state as keyof typeof P.STATE][0]+'"></i></div>').join('')+'</div>'+
  row(STATES.map(s=>P.body(pots.filter(p=>p.state===s).length+' '+s)).join(''))+
  row(button('keep',n.keep?'Keep the best for beej':'Sell all · Break the line',n.keep?'pick':'line')+button('load','Load the bhar','mustard')))

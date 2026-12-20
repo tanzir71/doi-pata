@@ -29,7 +29,17 @@ export function grade(mat) { // radial ground fog + searchlight for any built-in
 }
 export const propMat = grade(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 // after dark some windows are lit: glass is found by its colour, and a hash of the window decides
-{ const base = propMat.onBeforeCompile;  propMat.onBeforeCompile = (s) => { base(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('gl_FragColor.rgb=grade(gl_FragColor.rgb);', `gl_FragColor.rgb=grade(gl_FragColor.rgb);
+{ const base = propMat.onBeforeCompile;  propMat.onBeforeCompile = (s) => { base(s);
+ s.vertexShader=s.vertexShader.replace('#include <common>', '#include <common>\\n#ifdef USE_INSTANCING\\nattribute float stride; uniform float uTime;\\n#endif'.replaceAll('\\n','\n')).replace('#include <begin_vertex>', `#include <begin_vertex>
+ #ifdef USE_INSTANCING
+ if(abs(stride)>.5){
+ float angle=sign(stride)*.37*sin(uTime*5.8+float(gl_InstanceID)*3.7);
+ float lift=abs(stride)>1.5?1.46:.86;
+ vec2 p=transformed.yz-vec2(lift,0.);
+ transformed.yz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p+vec2(lift,0.);
+ }
+ #endif`);
+ s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('gl_FragColor.rgb=grade(gl_FragColor.rgb);', `gl_FragColor.rgb=grade(gl_FragColor.rgb);
   #ifdef USE_COLOR
   vec3 gv=vColor.rgb; float gr=max(gv.r,.0005); if(uNight>.4&&vW.y>2.2&&gv.r<.06&&gv.b/gr>2.2&&gv.b/gr<3.2&&gv.g/gr>1.7&&gv.g/gr<2.4&&fh(floor(vec2(vW.x+vW.z*1.7,vW.y*1.3)/3.1))>.5) gl_FragColor.rgb=vec3(.46,.32,.14);
   #endif`); }; }
@@ -95,4 +105,3 @@ export function waterMaterial({ sdf, tint, origin, size, amp, sun, sunC, hemi, f
       #include <colorspace_fragment>
     }` });
 }
-

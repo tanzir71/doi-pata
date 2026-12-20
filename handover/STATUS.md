@@ -1,13 +1,13 @@
-# Doi Pata · Milestone 5
+# Doi Pata · Milestone 6
 
 ## Done
 
-Three-plan board with the supplied seasonal calendar and big jobs. Highway, village and mela destinations, deadline settlement, a three-knot tying game and helper. Played from the dawn rack through closing, chose the Mohasthan mela and started cooking with a clean console.
+District crowds, moving left-hand traffic, trains, day and night light, weather, six regulars and van or shop days. Shared geometry, three levels of detail and instanced figures. The production build resumed the mela batch and reached Mohasthan without console errors.
 
 ## Decisions and limits
 
-The destination is shown during a skippable ride. Big jobs stage the stock at the venue with the helper. Local bulk orders use the same packing shortcut as far ones. Ramadan, Eid and puja change demand and crowds as specified.
+Vehicles brake and yield. The animation uses limb weights in the vertex shader. Distant silhouettes use the Garam Tawa tier approach. The regulars visit when selling in their districts. The shared rail schedule and simple rides remain.
 
 ## Next
 
-Traffic, regulars, changing light and street detail.
+Sound, offline support, settings, sharing and phone controls.

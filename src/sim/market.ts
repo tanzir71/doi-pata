@@ -1,3 +1,5 @@
+import {REGULARS} from '../jobs/regulars'
+type Regular=keyof typeof REGULARS
 import type {Run,Customer,Day,Plan,Kind,Size} from '../jobs/types'
 import {Town,Point} from '../world'
 import {act,newRun,pick} from '../jobs/run'
@@ -20,8 +22,8 @@ export function morning(r:Run,t:Town){
  r.pose={x:t.home.x,z:t.home.z,yaw:-1.16}
  act.begin(r,plan);return day
 }
-export type Buyer=Customer & {time:number,wait:number,status:'coming'|'waiting'|'unsure'|'leaving'|'eating',x:number,z:number,tasted:boolean}
-export const market=()=>({queue:[] as Buyer[],sec:0,choice:'',busy:0,scheduled:[] as Customer[],tie:null as null|{id:string,serial:number,order:boolean,elapsed:number,marks:number[]},key:'',district:'chelopara',lastDown:false,paid:0})
+export type Buyer=Customer & {regular?:Regular,time:number,wait:number,status:'coming'|'waiting'|'unsure'|'leaving'|'eating',x:number,z:number,tasted:boolean}
+export const market=()=>({met:[] as string[],line:'',lineS:0,queue:[] as Buyer[],sec:0,choice:'',busy:0,scheduled:[] as Customer[],tie:null as null|{id:string,serial:number,order:boolean,elapsed:number,marks:number[]},key:'',district:'chelopara',lastDown:false,paid:0})
 export type Market=ReturnType<typeof market>
 export const code=(p:Pick<Pot,'kind'|'size'>)=>p.kind+'.'+p.size
 export function stock(r:Run){
@@ -67,13 +69,20 @@ export function serve(r:Run,d:Day,m:Walk,s:Market,pop:Pop,a:string){
  hand(r,d,m,s,pop,pot,false,c,c.tie?'perfect':null)
 }
 function hand(r:Run,d:Day,m:Walk,s:Market,pop:Pop,pot:Pot,order:boolean,c?:Buyer,tie:string|null=null){
- const taka=act.serve(r,d,s.district,pot,{order,tie})
+ const taka=act.serve(r,d,s.district,pot,{order,tie,regular:!!c?.regular})
+ if(c?.regular){
+ const id=c.regular,a=REGULARS[id],n=r.regulars[id]||0
+ s.line=a.name+' · '+a.lines[Math.min(n,a.lines.length-1)]
+ s.lineS=6
+ if(['firm','set'].includes(pot.state)&&tie!=='poor')r.regulars[id]=n+1
+ }
  repair(m,r);s.paid+=taka;s.busy=SERVE.handS;s.choice=''
  if(order||!c){if(r.today.order>=r.plan.order!.n)pop("Order paid · "+act.settleOrder(r)+" Tk");else pop(r.today.order+" counted");return}
  c.n--;if(c.n===0){c.status=c.tie?'leaving':'eating';c.time=0}
  pop('+'+taka+' Tk')
 }
 export function tickMarket(r:Run,d:Day,m:Walk,s:Market,t:Town,dt:number){
+ s.lineS-=dt
  const p=nearest(r.pose,t.pitches)
  r.pitch=p.id;s.district=p.district;s.busy=Math.max(0,s.busy-dt)
  if(m.down!==s.lastDown){
@@ -86,6 +95,11 @@ export function tickMarket(r:Run,d:Day,m:Walk,s:Market,t:Town,dt:number){
  while(s.scheduled.length&&s.scheduled[0].at<=s.sec){
  const c=s.scheduled.shift()!,rate=crowdAt(d,p.district,r.hour,p.district===r.plan.district?r.plan.crowd||1:1)*pull(d,r,p.district,r.hour,BOARD[r.board.lal])
  if(c.u>=rate/30||!m.down||m.wait||s.queue.length>=TRADE.queueCap)continue
+ const reg=(Object.keys(REGULARS) as Regular[]).find(id=>REGULARS[id].at===s.district&&!s.met.includes(id))
+ if(reg){
+ const a=REGULARS[reg];Object.assign(c,a.wants,{who:a.who,n:1,regular:reg,unsure:false,tie:false,ceiling:1.1})
+ s.met.push(reg)
+ }
  s.queue.push({...c,time:0,wait:c.patienceS,status:'coming',x:0,z:0,tasted:false})
  }
  let n=0

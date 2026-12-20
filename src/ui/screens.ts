@@ -33,6 +33,8 @@ export function hud(r:Run,m:Walk,v:View,s:Market,day:Day,fx:Events,reserve:numbe
  for(const h of v.near){
  const len=dist(h,p)
  if(!h.hit&&!m.down&&len<WALK.warningM)tags+=P.tag(P.body((h.type==='breaker'?'Breaker':'Pothole')+' · '+Math.min(3,Math.ceil(len/BHAR.mps))+'s','red'),v.project(h,.5))}
+ if(s.lineS>0)tags+=P.tag(P.body(s.line),'left:50%;top:32%;transform:translateX(-50%);white-space:nowrap')
+ for(const car of v.traffic.cars)if(car.eta>0&&car.eta<=3&&!m.down)tags+=P.tag(P.body(car.model.split('_')[0]+' · '+Math.ceil(car.eta)+'s','red'),v.project(car,2.6))
  let strip=''
  const order=r.plan.order
  if(m.down){

@@ -29,7 +29,11 @@ export class Models{
  scene.updateMatrixWorld(true)
  const parts:T.BufferGeometry[]=[]
  scene.traverse(o=>{if(o instanceof T.Mesh){o.material=propMat;o.castShadow=o.receiveShadow=true
- parts.push(o.geometry.clone().applyMatrix4(o.matrixWorld))}})
+ const g=o.geometry.clone().applyMatrix4(o.matrixWorld)
+ if(entry.group==='people'){
+ const name=o.name+' '+o.parent?.name,part=name.includes('leg_l')?1:name.includes('leg_r')?-1:name.includes('arm_l')?-2:name.includes('arm_r')?2:0
+ g.setAttribute('stride',new T.BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(part),1))}
+ parts.push(g)}})
  this.roots.set(name,scene)
  const g=parts.length===1?parts[0]:mergeGeometries(parts)
  this.geometry.set(name,levels(g,entry.group==='people',entry.group==='buildings'))
@@ -45,6 +49,7 @@ export class Models{
  let mesh=this.pools.get(key)
  if(!mesh){
  mesh=new T.InstancedMesh(geom[lod],propMat,256)
+ if(!geom[lod].hasAttribute('stride'))geom[lod].setAttribute('stride',new T.BufferAttribute(new Float32Array(geom[lod].getAttribute('position').count),1))
  mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=lod===0;mesh.receiveShadow=true;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  this.scene.add(mesh);this.pools.set(key,mesh)}
  if(mesh.count>=256)return

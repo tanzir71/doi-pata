@@ -1,3 +1,6 @@
+import {Traffic} from '../sim/traffic'
+import type {Day} from '../jobs/types'
+import {CITY,DAY} from '../tuning'
 import {destination,sites} from '../world/trips'
 import {FAR} from '../jobs/generator'
 import type {Events} from '../sim/events'
@@ -31,6 +34,7 @@ export class View{
  props:Thing[]=[]
  near:Hazard[]=[]
  obstacles:Hazard[]
+ traffic:Traffic
  people:People
  size=WALK.viewM
  constructor(public w:World){
@@ -43,9 +47,9 @@ export class View{
  const l=w.town.rail;for(let i=1;i<l.length;i++)this.railM+=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1])
  this.scene.background=C(MOOD.day.fog)
  this.land(w)
- this.obstacles=hazards(w);this.people=new People(w)
+ this.obstacles=hazards(w);this.people=new People(w);this.traffic=new Traffic(w)
  }
- resize(){this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(innerWidth,innerHeight)}
+ resize(){this.renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<1000?1.1:1.35));this.renderer.setSize(innerWidth,innerHeight)}
  async init(){await this.kit.init();this.pole=await this.kit.load('bhar');this.scene.add(this.pole)}
  base!:World
  far=''
@@ -65,11 +69,11 @@ export class View{
  change(far:string,district:string){
  if(far===this.far)return
  this.far=far;this.land(far?destination(this.base,far,district):this.base)
- this.people=new People(this.w);this.obstacles=far?[]:hazards(this.w)
+ this.people=new People(this.w);this.traffic=new Traffic(this.w);this.obstacles=far?[]:hazards(this.w)
  this.patch.x=Infinity;this.lastFocus.x=Infinity
  }
  async start(r:Run){
- this.change(r.plan?.far||'',r.plan?.district)
+ this.change(r.plan?.far||'',r.plan?.district);this.people=new People(this.w);this.traffic=new Traffic(this.w)
  if(this.person)this.scene.remove(this.person)
  this.person=await this.kit.load(r.who==='m'?'doiwala':'doiwali');this.scene.add(this.person)
  this.rebuild(r.pose);this.focus(r.pose)
@@ -82,7 +86,7 @@ export class View{
  const add=(model:string,x:number,z:number,yaw=0,s=1,sy=s,y=0)=>{if(Math.hypot(x-p.x,z-p.z)<60)L.push({model,x,z,yaw,s,sy,y})}
  for(const l of w.lots)if(dist(p,l)<60)add(modelFor(l),l.x,l.z,l.ry,1,l.ring&&!l.cut?.74:1)
  scatter(w,Math.floor(p.x/12)*12,Math.floor(p.z/12)*12,60,add,lamps)
- setLamps(lamps.sort((a,b)=>Math.hypot(a[0]-p.x,a[1]-p.z)-Math.hypot(b[0]-p.x,b[1]-p.z)))
+ this.lamps=lamps.sort((a,b)=>Math.hypot(a[0]-p.x,a[1]-p.z)-Math.hypot(b[0]-p.x,b[1]-p.z));setLamps(this.lamps)
  this.near=this.obstacles.filter(h=>dist(p,h)<48)
  for(const h of this.near)add(h.type==='breaker'?'speed_breaker':'pothole',h.x,h.z,h.yaw)
  for(const b of w.town.bridges){
@@ -114,7 +118,24 @@ export class View{
  if(score>best){best=score;this.target.x=x;this.target.z=z}}
  }
  project(p:Point,y=2){const v=this.ref.set(p.x,y,p.z).project(this.cam);return 'left:'+((1+v.x)*50)+'%;top:'+((1-v.y)*50)+'%;transform:translate(-50%,-100%)'}
- draw(r:Run,m:Walk,f:number,dt:number,market:Market,fx:Events){
+ lamps:number[][]=[]
+ tone=new T.Color()
+ dir=new T.Vector3()
+ light(h:number,day:Day,fx:Events){
+ const a=fx.wet&&day.sky!=='drizzle'?MOOD.storm:h<7?(day.sky==='fog'?MOOD.fogm:MOOD.dawn):h<17.5?MOOD.day:h<19?MOOD.dusk:MOOD.night
+ const b=a===MOOD.storm?a:h<7?MOOD.day:h<17.5?MOOD.dusk:MOOD.night
+ const t=Math.min(1,Math.max(0,1-((h<7?7:h<17.5?17.5:19)-h)/CITY.blendH))
+ const L=this.sun,H=this.hemi
+ L.intensity=mix(a.sunI,b.sunI,t);H.intensity=mix(a.hemiI,b.hemiI,t)
+ L.color.set(a.sun).lerp(this.tone.set(b.sun),t);H.color.set(a.sky).lerp(this.tone.set(b.sky),t)
+ H.groundColor.set(a.ground).lerp(this.tone.set(b.ground),t)
+ U.uFogC.value.set(a.fog).lerp(this.tone.set(b.fog),t)
+ U.uFogA.value=1;U.uNight.value=mix(a.night,b.night,t)
+ for(let i=0;i<3;i++){this.dir.setComponent(i,mix(a.dir[i],b.dir[i],t));U.uTint.value.setComponent(i,mix(a.tint[i],b.tint[i],t))}
+ if(a===MOOD.fogm)U.uFog.value.set(16,42)
+ setLamps(U.uNight.value>0?this.lamps:empty)
+ }
+ draw(r:Run,m:Walk,f:number,dt:number,market:Market,fx:Events,day:Day){
  const p=r.pose,k=this.kit,c=this.center,cam=this.cam
  if(dist(this.patch,p)>9)this.rebuild(p)
  if(dist(this.lastFocus,p)>1.5){this.focus(p);Object.assign(this.lastFocus,p)}
@@ -123,16 +144,21 @@ export class View{
  this.size=mix(this.size,m.down?WALK.sellViewM:this.far?24:WALK.viewM,a)
  cam.top=this.size/2;cam.bottom=-cam.top;cam.right=cam.top*innerWidth/innerHeight;cam.left=-cam.right
  cam.position.set(c.x+90,90,c.z+90);cam.lookAt(c.x,0,c.z);cam.updateProjectionMatrix()
- const tx=Math.round(c.x*16)/16,tz=Math.round(c.z*16)/16,d=MOOD.day.dir
- this.sun.position.set(tx+d[0]*120,d[1]*120,tz+d[2]*120);this.sun.target.position.set(tx,0,tz)
+ const tx=Math.round(c.x*16)/16,tz=Math.round(c.z*16)/16,d=this.dir
+ this.sun.position.set(tx+d.x*120,d.y*120,tz+d.z*120);this.sun.target.position.set(tx,0,tz)
  U.uFocus.value.set(c.x,0,c.z);U.uFog.value.set(this.size*1.5,this.size*2.6);U.uTime.value=m.clock
- U.uFogA.value=1;U.uTint.value.set(1,1,1);U.uNight.value=0;k.begin()
+ this.light((r.hour||6)+market.sec/DAY.hourS,day,fx);k.begin()
+ for(const q of this.traffic.cars){
+ const l=dist(q,c);if(l>34)continue
+ k.add(q.model,q.x,q.z,q.yaw,1,1,0,l>24?2:l>14?1:0)
+ if(q.model==='motorbike'||q.model.startsWith('rickshaw'))k.add('puller',q.x+Math.sin(q.yaw)*.65,q.z+Math.cos(q.yaw)*.65,q.yaw,1,.86,.12,l>14?1:0)
+ }
  for(const o of this.props){
  const h=o.x-c.x,v=o.z-c.z
  if(Math.abs(h-v)*.707>cam.right+9||Math.abs(h+v)*.408>cam.top+11)continue
  const len=Math.hypot(h,v)
  k.add(o.model==='rail_gate'&&!fx.gate?'rail_gate_open':o.model,o.x,o.z,o.yaw,o.s,o.sy,o.y,len>29?2:len>20?1:0)}
- for(const o of this.people.walkers){const len=dist(o,c);if(len<32)k.add(o.model,o.x,o.z,o.yaw,1,1,Math.abs(Math.sin(m.clock*5+o.offset))*.045,len>24?2:len>15?1:0)}
+ for(const o of this.people.walkers){const len=dist(o,c);if(len<25)k.add(o.model,o.x,o.z,o.yaw,1,1,Math.abs(Math.sin(m.clock*5+o.offset))*.045,len>19?2:len>11?1:0)}
  const x=mix(m.prev.x,p.x,f),z=mix(m.prev.z,p.z,f),yaw=mix(m.prev.yaw,p.yaw,f)
  const seller=this.person,pole=this.pole
  seller.position.set(x+(m.down?.62:0),r.mode==='van'&&!m.down?.25:0,z+(m.down?.62:0))
@@ -171,7 +197,7 @@ export class View{
  if(r.own.includes('bell'))k.add('hand_bell',x+.45,z,.5,1,1,1.2)
  if(r.own.includes('icebox'))k.add('ice_box',x+.6,z-.4,0,.7,.7,m.down?0:.3)
  if(r.own.includes('umbrella'))k.add('umbrella_black',x,z,0,1,1,2.05)
- if(r.mode==='van')k.add('doi_van',x,z,yaw);else if(r.own.includes('van'))k.add('doi_van',this.w.town.home.x+3,this.w.town.home.z,1)
+ if(r.lent==='van')k.add('doi_van',x+3,z-1,1);else if(r.mode==='van')k.add('doi_van',x,z,yaw);else if(r.own.includes('van'))k.add('doi_van',this.w.town.home.x+3,this.w.town.home.z,1)
  if(!this.far&&r.own.includes('shop')){const p=this.w.pitch('nawabbari');k.add('doi_shop',p.x,p.z,.8)}
  if(r.plan?.order&&!r.plan.order.done&&r.plan.district===this.w.town.pitches[r.pitch]?.district){
  k.add('parcel_basket',x+1.6,z-.3);k.add('host',x-2,z-2,.8)}
@@ -189,6 +215,7 @@ export class View{
  railM=0
  lastFocus={x:Infinity,z:0}
 }
+const empty:number[][]=[]
 function rainfall(){
  const a=[]
  for(let i=0;i<900;i++){
