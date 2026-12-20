@@ -1,13 +1,13 @@
-# Doi Pata · Milestone 6
+# Doi Pata · Milestone 7
 
 ## Done
 
-District crowds, moving left-hand traffic, trains, day and night light, weather, six regulars and van or shop days. Shared geometry, three levels of detail and instanced figures. The production build resumed the mela batch and reached Mohasthan without console errors.
+Settings, sound, gamepad mapping, reserved K, sharing, offline cache, credits, landscape hint and safe areas. Production build opened and resumed into the market with a clean console.
 
 ## Decisions and limits
 
-Vehicles brake and yield. The animation uses limb weights in the vertex shader. Distant silhouettes use the Garam Tawa tier approach. The regulars visit when selling in their districts. The shared rail schedule and simple rides remain.
+Suno Create in the built-in browser reported no monthly credits. Four original Web Audio scores crossfade, each over two minutes. Calls and bells are synthesised. No subscription, recordings or outside audio.
 
 ## Next
 
-Sound, offline support, settings, sharing and phone controls.
+Run the mission, browser, compatibility, fairness and balance checks. Address issues and document remaining hardware validation.

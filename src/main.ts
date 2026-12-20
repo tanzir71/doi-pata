@@ -1,3 +1,7 @@
+import {defaults,settings,keys,credits,mapped,Prefs} from './ui/preferences'
+import {Sound} from './audio/street'
+import {share} from './ui/export'
+import {INPUT} from './tuning'
 import {FAR} from './jobs/generator'
 import {markTie,tickTie} from './sim/market'
 import {events,arrive,ride,environment,gateStops} from './sim/events'
@@ -34,21 +38,31 @@ import {WALK} from './tuning'
 const main=document.querySelector('main')!,notice=document.querySelector<HTMLElement>('#notice')!
 const styles=document.createElement('style');styles.textContent=panelCss();document.head.append(styles)
 const stick=document.createElement('div');stick.id='stick';stick.className='p-slot';stick.innerHTML='<span class="p-paper"></span>';document.body.append(stick)
-const saves=makeSaves()
+const saves=makeSaves(),prefs:Prefs=Object.assign(defaults(),saves.settings()),sound=new Sound()
+let binding='',returnPage='title'
 let page='title',who='m',season='spring',seed=newSeed(),r:Run,m:Walk,v:View,dirty=true
 let toast=0
 function pop(s:string){notice.className='p-ink';notice.textContent=s;clearTimeout(toast);toast=window.setTimeout(()=>{notice.className='';notice.textContent=''},WALK.tagS*1000)}
 function paint(){
- const s=page==='board'?board(v.w.town,r,day,plans,choice):page==='bazar'?bazar(r):page==='month'?monthCard(r,receipt):page==='chart'?chart(v.w.town,r,pin):page==='ride'?rideCard():indoors(page)?roomUI(page,r,night,day,m):page==='title'?title(!!saves.loadRun(),saves.persistent):page==='new'?setup(who,season,seed):page==='runs'?past(saves.runs()):page==='closed'?closeCard(r,receipt):page==='over'?ended(r):page==='slate'?slate(r,sale,day):page==='pause'?pause(paused==='day'):hud(r,m,v,sale,day,fx,night?.reserve.length??0)
- if(s!==previous){main.innerHTML=s;previous=s}
+ document.body.classList.toggle('clear',prefs.clear)
+ document.body.dataset.page=page
+ const s=page==='credits'?credits():page==='settings'?settings(prefs):page==='keys'?keys(prefs,binding):page==='board'?board(v.w.town,r,day,plans,choice):page==='bazar'?bazar(r):page==='month'?monthCard(r,receipt):page==='chart'?chart(v.w.town,r,pin):page==='ride'?rideCard():indoors(page)?roomUI(page,r,night,day,m):page==='title'?title(!!saves.loadRun(),saves.persistent):page==='new'?setup(who,season,seed):page==='runs'?past(saves.runs()):page==='closed'?closeCard(r,receipt):page==='over'?ended(r):page==='slate'?slate(r,sale,day):page==='pause'?pause(paused==='day'):hud(r,m,v,sale,day,fx,night?.reserve.length??0)
+ if(s!==previous){
+ const scroll=main.querySelector<HTMLElement>('.card')?.scrollTop||0
+ const strip=main.querySelector<HTMLElement>('.strip')?.scrollLeft||0
+ main.innerHTML=s;previous=s
+ const el=main.querySelector<HTMLElement>('.card'),pots=main.querySelector<HTMLElement>('.strip')
+ if(el&&scroll&&el.dataset.screen===page)el.scrollTop=scroll
+ if(pots)pots.scrollLeft=strip
+ }
  document.body.classList.toggle('touch',page==='day'&&!m.down&&matchMedia('(any-pointer:coarse)').matches)
  dirty=false
 }
 let previous=''
-const save=autosave(saves,()=>r&&!['title','new','runs','over'].includes(page)?{run:r,screen:page==='pause'?paused:page,walk:m,sale,day,receipt,karai:night,fx,plans,choice,pin}:null)
+const save=autosave(saves,()=>r&&!['title','new','runs','over','credits'].includes(page)&&(!['keys','settings'].includes(page)||returnPage==='pause')?{run:r,screen:['pause','keys','settings'].includes(page)?paused:page,walk:m,sale,day,receipt,karai:night,fx,plans,choice,pin}:null)
 let loading=false
 async function start(resume:boolean){
- loading=true;pop('Opening the street…')
+ loading=true;pop('Opening the karkhana…')
  try{
  const w=await world
  if(!v){v=new View(w);await v.init()}
@@ -69,6 +83,18 @@ async function start(resume:boolean){
 function action(a:string){
  if(loading||a==='k')return
  dirty=true
+ if(a==='share'){void share(r).catch(()=>pop('Could not save the card'));return}
+ if(a==='settings'||a==='credits'){returnPage=page;page=a;return}
+ if(page==='credits'||page==='settings'||page==='keys'){
+ if(a==='back'||a==='escape'){page=page==='keys'?'settings':returnPage;binding='';return}
+ if(a==='keys'){page='keys';return}
+ if(a==='reset'){binding='';prefs.bindings={}}
+ if(a.startsWith('key-'))binding=a.slice(4)
+ if(a.startsWith('opt-')){
+ const opt=a.slice(4) as 'sound'|'committee'|'slow'|'clear'
+ prefs[opt]=!prefs[opt];if(prefs.sound)sound.unlock()
+ }
+ saves.saveSettings(prefs);return}
  if(a==='export'){backup(saves);return}
  if(a==='import'){restore(saves,t=>{pop(t);dirty=true});return}
  if(a==='runs'){page='runs';return}
@@ -204,21 +230,30 @@ function drag(e:PointerEvent){if(stickId!==e.pointerId)return
  dx=x/d;dy=y/d;stick.firstElementChild!.setAttribute('style','transform:translate('+dx*36+'px,'+dy*36+'px)')}
 stick.onpointerdown=e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId);drag(e)}
 stick.onpointermove=drag
+document.addEventListener('pointerdown',()=>{if(prefs.sound)sound.unlock()})
 main.onpointerdown=e=>{
  const a=(e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act
  if(a===' '||a==='g'){held.add(a);pad.set(e.pointerId,a);action(a)}
+ else if(a&&(page==='day'||page==='night')){action(a);e.preventDefault()}
 }
-main.onclick=e=>{const a=(e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;if(a&&a!==' '&&a!=='g')action(a)}
+main.onclick=e=>{const a=(e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;if(a&&(e.detail===0||(page!=='day'&&page!=='night'&&a!==' '&&a!=='g')))action(a)}
 window.onpointerup=window.onpointercancel=e=>{
  const a=pad.get(e.pointerId);if(a)held.delete(a);pad.delete(e.pointerId)
  if(e.pointerId===stickId){stickId=-1;dx=dy=0;stick.firstElementChild!.removeAttribute('style')}}
 window.onkeydown=e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
- const k=e.key.toLowerCase();if(k==='k')return
+ const raw=e.key.toLowerCase();if(raw==='k')return
+ if(prefs.sound)sound.unlock()
+ if(binding){e.preventDefault()
+ if(/^(?:[a-z0-9 ]|enter|tab|shift|arrow(up|down|left|right))$/.test(raw)){
+ const old=mapped(prefs,binding)
+ prefs.bindings[old]=prefs.bindings[raw]||raw;prefs.bindings[raw]=binding;saves.saveSettings(prefs)}
+ binding='';dirty=true;return}
+ const k=prefs.bindings[raw]||raw
  if((k==='enter'||k===' ')&&e.target instanceof HTMLButtonElement&&page!=='day'&&page!=='night')return
  if((page==='night'&&k==='tab')||k===' '||k.startsWith('arrow'))e.preventDefault()
  held.add(k);if(!e.repeat)action(k)}
-window.onkeyup=e=>held.delete(e.key.toLowerCase())
+window.onkeyup=e=>held.delete(prefs.bindings[e.key.toLowerCase()]||e.key.toLowerCase())
 window.onblur=()=>{held.clear();dx=dy=0}
 window.onresize=()=>{v?.resize();dirty=true}
 const world=loadWorld('./world/')
@@ -226,8 +261,21 @@ const timer=new Timer();timer.connect(document)
 let left=0,refresh=0
 const input={x:0,y:0,lean:false,steady:false}
 const on=(a:string,b:string)=>+(held.has(a)||held.has(b))
+let gx=0,gy=0
+const down=new Map<number,string>()
+function gamepad(){
+ const gp=navigator.getGamepads?.()[0];gx=gy=0
+ if(!gp){if(down.size){for(const a of down.values())held.delete(a);down.clear()}return}
+ gx=Math.abs(gp.axes[0])>INPUT.deadZone?gp.axes[0]:0;gy=Math.abs(gp.axes[1])>INPUT.deadZone?gp.axes[1]:0
+ for(let i=0;i<gp.buttons.length;i++){
+ if(gp.buttons[i].pressed&&!down.has(i)){
+ const a=[page==='day'?m.down&&!sale.tie&&!fx.dog?'enter':' ':page==='night'?' ':page==='title'?saves.loadRun()?'resume':'new':page==='pause'?'play':'enter','e',page==='night'?'g':r?.helper?'h':'t',page==='night'?'f':'c','1','2','','shift','m','escape'][i]
+ if(a){down.set(i,a);held.add(a);action(a)}
+ }else if(!gp.buttons[i].pressed&&down.has(i)){held.delete(down.get(i)!);down.delete(i)}
+ }}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){sound.hush();sound.theme=-1;held.clear()}})
 function frame(ms:number){
- timer.update(ms);const dt=Math.min(WALK.maxFrameS,timer.getDelta())
+ gamepad();timer.update(ms);const dt=Math.min(WALK.maxFrameS,timer.getDelta())
  if(loading){requestAnimationFrame(frame);return} if((page==='day'||page==='night')&&resumeS>0){resumeS-=dt;pop(resumeS>0?'Starting in '+Math.ceil(resumeS):'Go')}
  else if(indoors(page)){
  if(page==='night'){
@@ -242,21 +290,26 @@ function frame(ms:number){
  fx.rideS-=dt;dirty=true
  if(fx.rideS<=0){if(fx.rideTo===-2)fx.rideTo=-1;else arrive(v.w.town,r,m,fx,sale,day);page='day';save.now()}}
  else if(page==='day'){
- input.x=dx+on('d','arrowright')-on('a','arrowleft');input.y=dy+on('s','arrowdown')-on('w','arrowup')
+ input.x=gx+dx+on('d','arrowright')-on('a','arrowleft');input.y=gy+dy+on('s','arrowdown')-on('w','arrowup')
  input.lean=held.has('shift')||Math.hypot(dx,dy)>.96;input.steady=held.has(' ')
  left+=dt
  while(left>=WALK.stepS){
  walk(r,m,v.w,v.near,input,WALK.stepS,pop)
- environment(v.w,r,day,m,sale,fx,WALK.stepS,pop);gateStops(v.w,m,r,fx)
+ environment(v.w,r,day,m,sale,fx,WALK.stepS,pop,prefs.committee);gateStops(v.w,m,r,fx)
  v.people.move(r.pose,WALK.stepS,r,sale.district);v.traffic.tick(r,m,v.people,fx,WALK.stepS);left-=WALK.stepS
  tickTie(r,day,m,sale,WALK.stepS,pop)
- if(tickMarket(r,day,m,sale,v.w.town,WALK.stepS)){finish();break}
+ if(tickMarket(r,day,m,sale,v.w.town,WALK.stepS*(prefs.slow?INPUT.slowFactor:1))){finish();break}
  }
  v.draw(r,m,left/WALK.stepS,dt,sale,fx,day)
  refresh-=dt;if(refresh<0){refresh=WALK.hudS;dirty=true}
  }
+ if(sound.ctx){
+ const live=prefs.sound&&!document.hidden&&resumeS<=0,inside=page==='night',street=page==='day'
+ sound.update(live&&inside?0:live&&street?fx.wet?3:r.hour<11?1:2:-1,inside&&night.pans.some(k=>k.phase==='reduce'||k.phase==='shade'),street&&fx.wet,street&&v.traffic.cars.some(c=>c.eta>0),street&&fx.atGate>=0&&!!(fx.gate||fx.warning),!!fx.crows,street&&m.down)}
  if(dirty)paint()
  requestAnimationFrame(frame)
 }
 await Promise.all([document.fonts.load("700 20px 'Anek Bangla'",'দই পাতা'),document.fonts.load("27px 'Jersey 15'"),document.fonts.load("56px 'Jersey 10'")])
 requestAnimationFrame(frame)
+if(import.meta.env.PROD&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+

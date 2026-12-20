@@ -14,4 +14,15 @@ Streets, the Karatoya, parks, water, rail and places © [OpenStreetMap contribut
 
 ## Music and sound
 
-<!-- Milestone 7: one line for each track and sound, with its source and licence. -->
+Original Web Audio compositions and effects in `src/audio/street.ts`, built on the author's Garam Tawa sound engine. No external recordings or samples. Rights retained with the game.
+
+- Karai at night, original score.
+- Morning round, original score.
+- Noon at the bazar, original score.
+- Rain on the street, original score.
+- Boiling milk, filtered noise and oscillator bubbles.
+- Hawker's call, synthesised two-note vocal contour.
+- Rickshaw bell, sine partials.
+- Rail crossing bell, repeating sine partials.
+- Rain, filtered noise.
+- Crows, descending oscillator calls.

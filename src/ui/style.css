@@ -59,4 +59,47 @@ button:focus-visible,[data-act]:focus-visible{outline:4px solid var(--mint)}
 .tie i,.tie b{position:absolute;top:0;width:12%;height:100%;transform:translateX(-50%);background:var(--shade)}
 .tie b{background:var(--mustard);width:6px}.tie .hit{background:var(--mint)}
 @media(max-width:1120px),(max-height:550px){.order{top:110px}}
+:root{--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+main{inset:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);width:auto;height:auto}
+#stick{left:calc(var(--safe-l) + 16px);bottom:calc(var(--safe-b) + 20px);touch-action:none}
+.mark{right:calc(24px + var(--safe-r));bottom:calc(12px + var(--safe-b))}
+.clear,.clear .t-body,.clear .cap{font:16px/20px Arial,sans-serif;letter-spacing:0}
+.clear .btn,.clear .t-title,.clear .t-head,.clear .t-big,.clear button{font:bold 18px/22px Arial,sans-serif}
+.home nav>.row button{flex:1}
+.home nav .btn.p-ink{justify-content:flex-start}
+#notice:not(:empty){padding:2px 8px;text-align:center}
+#notice:empty{display:none}
+[data-page=pause] .card{max-width:510px}
+[data-page=pause] .cover{align-items:flex-start;padding-top:min(20vh,160px)}
+[data-page=day] .card{z-index:5}
+[data-page=day] .cover{z-index:4}
+@media(max-height:630px){
+ .home{padding:10px 22px;gap:6px;justify-content:safe center}
+ .home h1 svg{width:116px;height:100px}.home .bn{height:32px;width:auto}
+ .home nav{gap:2px}.home .btn{min-height:38px}
+ .home>span.t-title{font:18.667px/20px 'Jersey 10'}
+ .card .choice [data-name^=who_]{height:100px!important}
+ .card .choice img{max-height:100px;object-fit:contain}
+ .cover{padding-top:6px}
+ .card .t-head{line-height:32px}
+ .tools .btn,.pads .btn,.service .btn{min-height:40px}
+ .tools{top:6px;gap:2px;left:50%;width:auto;flex-wrap:nowrap}
+ [data-name="Place sign"]{top:54px!important;left:10px!important}
+ [data-name="Tin"]{top:54px!important;right:10px!important}
+ .pads{right:10px;max-width:134px}
+ .service{bottom:144px}
+ .mark{right:calc(14px + var(--safe-r));bottom:calc(6px + var(--safe-b))}
+ [data-page=night] [data-name="Place sign"]{top:10px!important}
+}
+@media(max-width:700px) and (orientation:portrait){
+ body:is([data-page=day],[data-page=night])::after{content:'Turn your phone sideways for more room';position:absolute;bottom:calc(38px + var(--safe-b));left:50%;transform:translateX(-50%);padding:4px;background:var(--ink);pointer-events:none}
+ .home{padding:18px;gap:16px}
+ .home h1 svg{height:160px;width:auto}
+ .card{max-width:100%;padding:6px 8px 10px}
+ .map{width:100%}.mapkey{max-width:100%}.tools{width:100%}
+ [data-name=Tin]{top:56px!important;left:16px;right:auto!important}
+ .service{bottom:260px}
+ .strip{bottom:150px}
+}
+
 
