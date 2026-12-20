@@ -12,7 +12,7 @@ export const MOOD = {
   dusk:  { sky: '#b4b9c9', ground: '#6d6a70', sun: '#ffd2ab', sunI: 1.5, hemiI: 1.45, dir: [-.95, .5, .12], fog: '#9aa0ad', tint: [.94, .90, .95], night: .5 },
   storm: { sky: '#8fa3aa', ground: '#4a585c', sun: '#d7e0e2', sunI: 1.9, hemiI: 1.25, dir: [-.75, .7, -.35], fog: '#6f8389', tint: [.86, .95, .98], night: .25 },
 };
-export const U = { uTime: { value: 0 }, uFocus: { value: new THREE.Vector3() }, uFog: { value: new THREE.Vector2(400, 900) }, uFogC: { value: C('#cfdcd8') }, uFogA: { value: 1 }, uSL: { value: new THREE.Vector4(0, 0, 0, 0) }, uSLr: { value: 6 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uLamps: { value: Array.from({ length: 24 }, () => new THREE.Vector4(0, 0, 1, 0)) } };
+export const U = { uNight:{value:0}, uTime: { value: 0 }, uFocus: { value: new THREE.Vector3() }, uFog: { value: new THREE.Vector2(400, 900) }, uFogC: { value: C('#cfdcd8') }, uFogA: { value: 1 }, uSL: { value: new THREE.Vector4(0, 0, 0, 0) }, uSLr: { value: 6 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uLamps: { value: Array.from({ length: 24 }, () => new THREE.Vector4(0, 0, 1, 0)) } };
 /** Street light pools. list: [x, z, radius m, strength 0..1], the 24 nearest to the camera. Walls catch the light up to 10 m. */
 export const setLamps = (list) => U.uLamps.value.forEach((v, i) => { const l = list[i]; l ? v.set(...l) : v.set(0, 0, 1, 0); });
 const FOG_GLSL = `uniform vec3 uFocus; uniform vec2 uFog; uniform vec3 uFogC; uniform float uFogA; uniform vec4 uSL; uniform float uSLr; uniform vec3 uTint; uniform vec4 uLamps[24]; varying vec3 vW;
@@ -29,7 +29,7 @@ export function grade(mat) { // radial ground fog + searchlight for any built-in
 }
 export const propMat = grade(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 // after dark some windows are lit: glass is found by its colour, and a hash of the window decides
-{ const base = propMat.onBeforeCompile; U.uNight = { value: 0 }; propMat.onBeforeCompile = (s) => { base(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('gl_FragColor.rgb=grade(gl_FragColor.rgb);', `gl_FragColor.rgb=grade(gl_FragColor.rgb);
+{ const base = propMat.onBeforeCompile;  propMat.onBeforeCompile = (s) => { base(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('gl_FragColor.rgb=grade(gl_FragColor.rgb);', `gl_FragColor.rgb=grade(gl_FragColor.rgb);
   #ifdef USE_COLOR
   vec3 gv=vColor.rgb; float gr=max(gv.r,.0005); if(uNight>.4&&vW.y>2.2&&gv.r<.06&&gv.b/gr>2.2&&gv.b/gr<3.2&&gv.g/gr>1.7&&gv.g/gr<2.4&&fh(floor(vec2(vW.x+vW.z*1.7,vW.y*1.3)/3.1))>.5) gl_FragColor.rgb=vec3(.46,.32,.14);
   #endif`); }; }
@@ -95,3 +95,4 @@ export function waterMaterial({ sdf, tint, origin, size, amp, sun, sunC, hemi, f
       #include <colorspace_fragment>
     }` });
 }
+

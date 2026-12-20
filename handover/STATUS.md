@@ -1,13 +1,13 @@
-# Doi Pata · Milestone 2
+# Doi Pata · Milestone 3
 
 ## Done
 
-Seeded buyers approach, read the slate, accept tastes, wait and buy. The pot strip, cash, tips, turning, past runs and backup files use the supplied job rules. The production morning and slate opened without console errors.
+One chula in a cutaway karkhana, milk on account, selectable recipe and pot sizes, heat, reduction, sugar, colour, cooling, beej and topping up. Cover and lift the domes, keep beej and arrange the trays. Build and interactive stove opened cleanly.
 
 ## Decisions and limits
 
-A fixed 23-pot load starts each morning until the night is playable. Distinct kinds and sizes have their own keys, up to nine when the load is mixed. The pure setting module moved forward because the run imports it. Early walk saves keep the maker, seed and position.
+The interface shows the target before taking the pan off. Missing the beej window now supplies the missing pour count in the night controller. Extra stock stays on the rack. The first night uses the home plan.
 
 ## Next
 
-Cook at a single chula, cover the batch and load the trays.
+Add evening plans, the bazar, dual cooking, street twists, rides and the month card.

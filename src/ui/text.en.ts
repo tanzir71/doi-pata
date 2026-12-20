@@ -1,1 +1,1 @@
-export const text={tagline:'Sell clay pots of doi on the streets of Bogura.',intro:'Walk from Chelopara over the bridge to Fateh Ali Bazar. Hold Space to steady the bhar. Press E to set down and Enter to hand over a pot.',noSave:'Storage blocked. This run lasts until the page closes.'}
+export const text={tagline:'Make doi by night. Sell it in Bogura by day.',intro:'Boil milk in your one-room karkhana in Chelopara. Set it in clay pots overnight and carry the doi to market on a bamboo bhar.',noSave:'Storage blocked. This run lasts until the page closes.'}

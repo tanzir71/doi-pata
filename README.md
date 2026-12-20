@@ -2,11 +2,13 @@
 
 [Play Doi Pata in your browser](https://tanzir71.github.io/doi-pata/)
 
-Start at Shapla Chottor in Chelopara with 24 clay pots of doi, a sweet yogurt. Cross the Karatoya on foot and find Fateh Ali Bazar and Satmatha. The bamboo pole across your shoulder is a *bhar*. Turn too sharply or hit a speed breaker and the trays swing. An uneven load pulls harder on one shoulder.
+Start at Shapla Chottor in Chelopara and make doi, a sweet yogurt, in a wide iron pan called a *karai*. Cover the pots overnight, keep a spoonful of the best batch as tomorrow’s starter and load the two trays. Cross the Karatoya on foot and find Fateh Ali Bazar and Satmatha. The bamboo pole across your shoulder is a *bhar*. Turn too sharply or hit a speed breaker and the trays swing. An uneven load pulls harder on one shoulder.
 
-## Your first walk
+## Your first night and morning
 
-Choose **New run**, pick a maker and start walking. Use **WASD** or the **arrow keys** to move, **Shift** to speed up, **Space** to steady the load and **E** to set it down or lift it. On a phone, drag the stick on the left and use the pads on the right. **Esc** pauses the game. Your browser keeps two rotating local saves.
+Choose **New run**, pick a maker and light the first fire. Choose a batch and press **Space** when the pan asks for attention. Take it off with **E** in the thickness band. For sweet doi, press **E** again to stop the colour. Hold **G** to fan and add the starter with **B** at 40–46°C. Top up the pots with **Space** and pick the cover for the night.
+
+At dawn, lift the domes and load the bhar. Use **WASD** or the **arrow keys** to move, **Shift** to speed up, **Space** to steady the load and **E** to set it down or lift it. On a phone, drag the stick on the left and use the pads on the right. Press **C** to change prices, **Enter** to serve and **T** for a taste. **Esc** pauses the game. Your browser keeps two rotating local saves.
 
 ## About me
 

@@ -77,3 +77,4 @@ export const RAMADAN = { every: 12, first: 7, crowd: [.5, .45, .6, 2.1, .3], tas
 export const WALK={stepS:1/60,maxFrameS:.12,responseHz:3.84,turnRadS:4.4,halfM:.8,radiusM:.4,warningM:12,bumpM:.82,stepM:1.65,viewM:16,sellViewM:13,leanM:7,camHz:3.8,shadowM:28,hudS:.1,tagS:1.5}
 export const TRADE={approachS:2,readS:1,doubtS:5,leaveS:2,eatS:8,resumeS:3,firstPots:23,queueCap:5}
 
+export const NIGHT={startMin:1210,minutesPerS:2.4,idealC:34,viewM:7.4}

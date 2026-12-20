@@ -95,7 +95,7 @@ export class View{
  const tx=Math.round(c.x*16)/16,tz=Math.round(c.z*16)/16,d=MOOD.day.dir
  this.sun.position.set(tx+d[0]*120,d[1]*120,tz+d[2]*120);this.sun.target.position.set(tx,0,tz)
  U.uFocus.value.set(c.x,0,c.z);U.uFog.value.set(this.size*1.5,this.size*2.6);U.uTime.value=m.clock
- k.begin()
+ U.uFogA.value=1;U.uTint.value.set(1,1,1);U.uNight.value=0;k.begin()
  for(const o of this.props){
  const h=o.x-c.x,v=o.z-c.z
  if(Math.abs(h-v)*.707>cam.right+9||Math.abs(h+v)*.408>cam.top+11)continue

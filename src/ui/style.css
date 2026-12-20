@@ -41,3 +41,8 @@ button:focus-visible,[data-act]:focus-visible{outline:4px solid var(--mint)}
 .card [data-name=Perforation]{width:100%}
 .card>*{flex-shrink:0}
 @media(max-height:550px){.strip{bottom:4px}.service{left:auto;right:8px;bottom:48px;transform:none;flex-direction:column}.strip .choice{min-width:56px}.strip{max-width:66%}}
+.cookStrip,.cookBtns{position:absolute;bottom:44px;right:24px}
+.cookBtns{left:24px;right:auto}
+.rack{max-width:600px;overflow:auto;max-height:36vh;touch-action:pan-y}
+@media(max-height:540px){.cookStrip{bottom:32px;right:6px}.cookBtns{bottom:10px;left:10px}[data-name=Thermometer]{display:none}}
+@media(max-width:580px){.cookStrip{flex-direction:column;bottom:186px}.cookBtns{bottom:18px}}
