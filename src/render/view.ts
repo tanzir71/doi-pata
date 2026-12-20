@@ -1,3 +1,5 @@
+import type {Events} from '../sim/events'
+import {G} from './look.js'
 import type {Market} from '../sim/market'
 import * as T from 'three'
 import {MOOD,U,C,setLamps} from './look.js'
@@ -35,7 +37,8 @@ export class View{
  this.resize()
  L.castShadow=true;Object.assign(L.shadow.camera,{left:-R,right:R,top:R,bottom:-R,near:1,far:320})
  L.shadow.mapSize.set(1024,1024);L.shadow.bias=-.0006;L.shadow.normalBias=.06
- this.scene.add(L,L.target,this.hemi)
+ this.scene.add(L,L.target,this.hemi,this.rain)
+ const l=w.town.rail;for(let i=1;i<l.length;i++)this.railM+=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1])
  this.scene.background=C(MOOD.day.fog)
  terrain(this.scene,w)
  this.obstacles=hazards(w);this.people=new People(w)
@@ -83,7 +86,7 @@ export class View{
  if(score>best){best=score;this.target.x=x;this.target.z=z}}
  }
  project(p:Point,y=2){const v=this.ref.set(p.x,y,p.z).project(this.cam);return 'left:'+((1+v.x)*50)+'%;top:'+((1-v.y)*50)+'%;transform:translate(-50%,-100%)'}
- draw(r:Run,m:Walk,f:number,dt:number,market:Market){
+ draw(r:Run,m:Walk,f:number,dt:number,market:Market,fx:Events){
  const p=r.pose,k=this.kit,c=this.center,cam=this.cam
  if(dist(this.patch,p)>9)this.rebuild(p)
  if(dist(this.lastFocus,p)>1.5){this.focus(p);Object.assign(this.lastFocus,p)}
@@ -100,13 +103,13 @@ export class View{
  const h=o.x-c.x,v=o.z-c.z
  if(Math.abs(h-v)*.707>cam.right+9||Math.abs(h+v)*.408>cam.top+11)continue
  const len=Math.hypot(h,v)
- k.add(o.model,o.x,o.z,o.yaw,o.s,o.sy,o.y,len>29?2:len>20?1:0)}
+ k.add(o.model==='rail_gate'&&!fx.gate?'rail_gate_open':o.model,o.x,o.z,o.yaw,o.s,o.sy,o.y,len>29?2:len>20?1:0)}
  for(const o of this.people.walkers){const len=dist(o,c);if(len<32)k.add(o.model,o.x,o.z,o.yaw,1,1,Math.abs(Math.sin(m.clock*5+o.offset))*.045,len>24?2:len>15?1:0)}
  const x=mix(m.prev.x,p.x,f),z=mix(m.prev.z,p.z,f),yaw=mix(m.prev.yaw,p.yaw,f)
  const seller=this.person,pole=this.pole
- seller.position.set(x+(m.down?.62:0),0,z+(m.down?.62:0))
+ seller.position.set(x+(m.down?.62:0),r.mode==='van'&&!m.down?.25:0,z+(m.down?.62:0))
  seller.rotation.y=m.down?-Math.PI*.75:yaw
- pose(seller,m.down?'serve':'carry',m.speed>.05?r.stats.metres/WALK.stepM:0)
+ pole.visible=!r.mode||r.mode==='foot';pose(seller,m.down?'serve':r.mode==='van'?'pedal':'carry',m.speed>.05?r.stats.metres/WALK.stepM:0)
  pole.position.set(x,m.down?-.42:0,z);pole.rotation.y=m.down?-Math.PI/4:yaw
  for(const side of sockets)pole.getObjectByName(side)!.rotation.x=m.down?0:mix(m.prevA,m.bhar.a,f)*(side==='front'?1:.8)
  pole.updateMatrixWorld()
@@ -114,14 +117,52 @@ export class View{
  const list=m.bhar[side]
  for(let i=0;i<list.length;i++){
  const q=list[i],spot=pole.getObjectByName(side+'_'+i)
- if(!spot)continue
+ if(!spot||!pole.visible)continue
  const v=this.ref.setFromMatrixPosition(spot.matrixWorld)
  k.add(q.size+'_'+(q.tied?'tied':q.kind==='tok'&&q.size!=='sora'?'shada':q.kind),v.x,v.z,yaw,1,1,v.y,0,q.state==="turning"?0xffc26a:q.state==="sour"?0x88bfea:0xffffff)}}
  for(const q of market.queue){
  k.add(q.who,q.x,q.z,q.status==='leaving'?Math.PI:q.status==='unsure'?Math.sin(q.time*8)*.4+.8:.8)
  if(q.status==='eating')k.add('cup_lal',q.x+.24,q.z+.28,0,1,1,1.35)
  }
+ this.effects(r,m,fx)
  k.finish();this.renderer.render(this.scene,cam)
  }
+ rain=rainfall()
+ effects(r:Run,m:Walk,f:Events){
+ const {x,z,yaw}=r.pose,k=this.kit
+ G.uWet.value=f.wet?.86:0
+ this.rain.visible=f.wet
+ if(f.wet){this.rain.position.set(x,5-(m.clock*14)%6,z)}
+ if(r.helper)k.add('helper',x-Math.sin(yaw)*2,z-Math.cos(yaw)*2,yaw)
+ if(f.dog)k.add('street_dog',x+1.6,z-1.3,-.7)
+ if(f.crows){k.add('crow',x-.8,z+.7,2,1,1,.28);k.add('crow',x-.6,z+.9,1,1,1,.28)}
+ if(f.round)k.add('clerk',x-2,z-1,1)
+ if(f.rival){k.add('rival',x-4,z+1,1);k.add('parcel_basket',x-3.4,z+1)}
+ if(f.dug)k.add('brick_mound',x-5,z-3)
+ if(f.covered&&m.down)for(const j of [1,-1])k.add('chhati',x+j*.67,z-j*.67,0,.7,.7,.28)
+ if(r.own.includes('bell'))k.add('hand_bell',x+.45,z,.5,1,1,1.2)
+ if(r.own.includes('icebox'))k.add('ice_box',x+.6,z-.4,0,.7,.7,m.down?0:.3)
+ if(r.own.includes('umbrella'))k.add('umbrella_black',x,z,0,1,1,2.05)
+ if(r.mode==='van')k.add('doi_van',x,z,yaw);else if(r.own.includes('van'))k.add('doi_van',this.w.town.home.x+3,this.w.town.home.z,1)
+ if(r.own.includes('shop')){const p=this.w.pitch('nawabbari');k.add('doi_shop',p.x,p.z,.8)}
+ if(f.train>=0){
+ const l=this.w.town.rail
+ for(let j=0;j<5;j++){
+ let target=f.train*1.12*this.railM-j*16
+ for(let i=1;i<l.length;i++){
+ const a=l[i-1],b=l[i],dx=b[0]-a[0],dz=b[1]-a[1],n=Math.hypot(dx,dz)
+ if(target>=0&&target<n){const tx=a[0]+target*dx/n,tz=a[1]+target*dz/n;if(Math.hypot(x-tx,z-tz)>4)k.add(j?'train_coach':'train_loco',tx,tz,Math.atan2(dx,dz));break}
+ target-=n;if(target<0)break
+ }}}
+ }
+ railM=0
  lastFocus={x:Infinity,z:0}
+}
+function rainfall(){
+ const a=[]
+ for(let i=0;i<900;i++){
+ const x=Math.random()*50-25,y=Math.random()*24-12,z=Math.random()*50-25
+ a.push(x,y,z,x+.06,y-.5,z)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3))
+ return new T.LineSegments(g,new T.LineBasicMaterial({color:0xcfdcd8,transparent:true,opacity:.42}))
 }

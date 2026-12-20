@@ -78,3 +78,4 @@ export const WALK={stepS:1/60,maxFrameS:.12,responseHz:3.84,turnRadS:4.4,halfM:.
 export const TRADE={approachS:2,readS:1,doubtS:5,leaveS:2,eatS:8,resumeS:3,firstPots:23,queueCap:5}
 
 export const NIGHT={startMin:1210,minutesPerS:2.4,idealC:34,viewM:7.4}
+export const STREET={trainS:115,busyTrainS:94,firstTrainS:47,passS:40,closedS:22,bellS:20,gateRadiusM:8,petDelayS:6,dogS:1.8,crowS:4,roundS:10,gustS:55,gustRad:.2,skipS:5}

@@ -24,6 +24,8 @@ export function roomUI(page:string,r:Run,n:Night,d:Day,m:Walk){
  return card('Tonight’s batch',P.body('Chelopara · '+d.season+' · '+d.sky+' · '+d.milk.supply+' litres available')+
  row(kinds.map(k=>button('kind-'+k,P.KINDS[k],selected===k?'pick':'line')).join(''))+
  row(button('less','−','line')+P.title(n.litres+' L of milk')+button('more','+','line'))+
+ (r.own.includes('chula')?row(button('second',n.kinds.length===1?'Use second chula':'Use one chula','line')+(n.kinds.length===2?kinds.map(k=>button('other-'+k,P.KINDS[k],n.kinds[1]===k?'pick':'line')).join(''):'')):'')+
+ (r.own.includes('lactometer')&&d.on.some(o=>o.id==='watered')?button('float',n.refuse?'Fresh milk requested':'Watered milk · Refuse it',n.refuse?'pick':'line'):'')+
  line('On account at '+d.milk.price+' Tk per litre',cost)+
  P.body('Pot mix · '+pct(n.mix.cup||0)+' cups · '+pct(n.mix.hari||0)+' hari · rest in sora')+
  row(button('mix-auto','Suggested','line')+button('mix-sora','All sora','line')+button('mix-cup','All cups','line')+button('mix-hari','All hari','line'))+
@@ -46,5 +48,7 @@ export function roomUI(page:string,r:Run,n:Night,d:Day,m:Walk){
  row(button('keep',n.keep?'Keep the best for beej':'Sell all · Break the line',n.keep?'pick':'line')+button('load','Load the bhar','mustard')))
  }
  const b=m.bhar
- return card('Load the bhar',P.body('Twelve places on each tray · '+n.reserve.length+' on the rack')+(['front','back'] as const).map(side=>row(P.title(side+' · '+b[side].length)+b[side].map(p=>P.spr(P.potS(p),48,36)).join('')+button('shift-'+side,'Move one','line'))).join('')+P.body('Lean '+(imbalance(b)*BHAR.imbalance).toFixed(3)+' rad')+row(button('balance','Balance')+button('walk','Walk your round','mustard')))
+ const modes=row(button('foot','Bhar',!r.mode||r.mode==='foot'?'pick':'line')+(r.own.includes('van')?button('van','Van',r.mode==='van'?'pick':'line'):'')+(r.own.includes('shop')?button('shop','Counter',r.mode==='shop'?'pick':'line'):''))
+ if(r.mode&&r.mode!=='foot')return card('Ready for the day',modes+P.body(r.stock.length+' pots · '+n.reserve.length+' on the rack')+button('walk',r.mode==='shop'?'Open the counter':'Ride the van','mustard'))
+ return card('Load the bhar',modes+P.body('Twelve places on each tray · '+n.reserve.length+' on the rack')+(['front','back'] as const).map(side=>row(P.title(side+' · '+b[side].length)+b[side].map(p=>P.spr(P.potS(p),48,36)).join('')+button('shift-'+side,'Move one','line'))).join('')+P.body('Lean '+(imbalance(b)*BHAR.imbalance).toFixed(3)+' rad')+row(button('balance','Balance')+button('walk','Walk your round','mustard')))
 }

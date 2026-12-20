@@ -1,3 +1,5 @@
+import type {Events} from '../sim/events'
+import {STREET} from '../tuning'
 import {Day,Kind} from '../jobs/types'
 import {dues,daysLeft} from '../jobs/run'
 import {BOARD,DAY,TRADE,REASON,KIND} from '../tuning'
@@ -19,12 +21,14 @@ export function setup(who:string,season:string,seed:string){
  return P.ground('title')+card('New run',P.body(text.intro)+row(['m','f'].map((v,i)=>'<button class="choice col g4 p-'+(who===v?'pick':'line')+'" data-act="who-'+v+'">'+P.spr('who_doiwal'+(i?'i':'a'),116,120)+P.title(i?'Cotton sari':'Lungi, gamcha')+'</button>').join(''))+P.title('First month','teal')+row(SEASONS.map((s,i)=>button('season-'+s,s[0].toUpperCase()+s.slice(1),season===s?'pick':'line',['fog','star','sun','rain'][i])).join(''))+row(button('seed',seed,'slot','reload')+button('title','Back','line')+button('start','Light the first fire','mustard','play')))
 }
 export const pause=(day:boolean)=>card('Paused',P.body(day?'WASD to walk · Shift to lean · Space to steady · E to set down or lift':'Space to tend · E to take off · F for heat · Hold G to fan')+row((day?button('close','Count the tin'):'')+button('title','Title')+button('play','Back to play','mustard','play')))
-export function hud(r:Run,m:Walk,v:View,s:Market,day:Day){
+export function hud(r:Run,m:Walk,v:View,s:Market,day:Day,fx:Events,reserve:number){
  const p=r.pose,d=nearest(p,v.w.town.districts),b=m.bhar,small=innerWidth<=1120||innerHeight<550
  const clock=time(r.hour+s.sec/DAY.hourS),today=r.today.sales+r.today.tips,month={have:r.money,due:dues(r)+r.account,left:daysLeft(r),low:false},streak=r.streak.toFixed(2)
  const sign=small?P.phoneHud({name:d.name,native:d.bn,line:d.name+' · '+clock,today,streak,month:month.have/month.due}).replace(P.mark,''):P.place(d.name,clock+' · '+nearest(p,v.w.town.pitches).name,d.bn)+P.tin({today,streak,month})
- const controls=button('escape','Pause')+button('c','Slate · C')+button('e',(m.down?'Lift':'Set down')+(m.wait?' '+Math.ceil(m.wait)+'s':'  E'),m.wait?'slot':'paper')
+ const controls=button('escape','Pause')+button('c','Slate · C')+button('chart','Map · M')+(r.mode==='shop'?button('close','Close shop'):button('e',(m.down?'Lift':'Set down')+(m.wait?' '+Math.ceil(m.wait)+'s':'  E'),m.wait?'slot':'paper'))
  let tags=''
+ const warning=fx.dog?'Dog · Space to shoo':fx.crows?'Crows · Cover the pots':fx.round?'Cover the pots · Committee round':fx.atGate>=0&&(fx.gate||fx.warning)?(fx.gate?'Rail gate down':'Gate in '+Math.ceil(fx.warning)+'s'):fx.gustS>=STREET.gustS-3?'Gust · Steady':fx.rival?'Factory cups nearby · Offer tastes':fx.dug?'Roadworks':fx.wet?'Rain':''
+ if(warning)tags+=P.tag(P.body(warning,'must'),'left:50%;top:25%;transform:translateX(-50%)')
  for(const h of v.near){
  const len=dist(h,p)
  if(!h.hit&&!m.down&&len<WALK.warningM)tags+=P.tag(P.body((h.type==='breaker'?'Breaker':'Pothole')+' · '+Math.min(3,Math.ceil(len/BHAR.mps))+'s','red'),v.project(h,.5))}
@@ -36,7 +40,7 @@ export function hud(r:Run,m:Walk,v:View,s:Market,day:Day){
  if(c)strip+='<div class="service row g4">'+button('t','Taste · T')+button('enter',s.busy>0?'Serving…':'Hand over · Enter','mustard')+'</div>'
  else if(r.stock.length)strip+='<div class="service p-ink row">'+P.body('Waiting for customers')+'</div>'
  }
- return tags+sign+strip+P.needs({shoulders:r.shoulders/100,beej:r.beej.strength,line:r.beej.line})+(m.down?'':P.mini(p.x,p.z)+P.bharGauge({front:{n:b.front.length},back:{n:b.back.length},sway:b.a,limit:BHAR.limit,steady:m.steady}))+'<div class="tools row g4">'+controls+'</div><div class="pads">'+(!m.down?button(' ','Steady · Space',m.steady?'mint':'ink'):'')+'</div>'
+ return tags+sign+strip+P.needs({shoulders:r.shoulders/100,beej:r.beej.strength,line:r.beej.line})+(m.down?'':'<div data-act="chart-map">'+P.mini(p.x,p.z)+'</div>'+(r.mode==='van'?P.tag(P.body('Van · '+r.stock.length+' pots'),'bottom:32px;left:44%'):P.bharGauge({front:{n:b.front.length},back:{n:b.back.length},sway:b.a,limit:BHAR.limit,steady:m.steady})))+'<div class="tools row g4">'+controls+'</div><div class="pads">'+(reserve&&dist(p,v.w.town.home)<10?button('restock','Rack · '+reserve):'')+(!m.down?button(' ','Steady · Space',m.steady?'mint':'ink'):button('cover-pots',fx.covered?'Uncover':'Cover')+button('cha','Cha · 10 Tk'))+'</div>'
 }
 export const time=(h:number)=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor((h%1)*60)).padStart(2,'0')
 export const line=(a:string,b:number)=>row(P.body(a,'mutp')+money(b))
@@ -49,7 +53,7 @@ export function slate(r:Run,s:Market,d:Day){
  P.body(stock(r).map(g=>g.p.kind+' '+g.p.size+' '+Math.round(potPrice(g.p)*BOARD[r.board[g.p.kind]])+' Tk').join(' · '))+button('c','Done','mustard'))
 }
 export function closeCard(r:Run,t:Receipt){
- return card('Counting the tin · Day '+r.day,line(t.today.pots+' pots sold',t.today.sales)+line('Tips',t.today.tips)+line('Spent',t.today.spent)+line('Milk on account',t.today.milk)+P.rule+line('Earned today',t.profit)+line('In your pocket',r.money)+P.body(t.today.walked+' walked away · '+t.today.lost+' pots lost')+button('next','Tonight’s batch','mustard'))
+ return card('Counting the tin · Day '+r.day,line(t.today.pots+' pots sold',t.today.sales)+line('Tips',t.today.tips)+line('Spent',t.today.spent)+line('Milk on account',t.today.milk)+P.rule+line('Earned today',t.profit)+line('In your pocket',r.money)+P.body(t.today.walked+' walked away · '+t.today.lost+' pots lost')+button('next',t.month?'Month account':'Tea stall','mustard'))
 }
 export const ended=(r:Run)=>card('The last round',P.body('Three months came up short. Kamal has stopped bringing milk.')+line('Earned over '+r.day+' days',r.earned)+row(button('title','Title')+button('export','Export')+button('again','Same seed again','mustard')))
 export const past=(l:Record<string,any>[])=>card('Past runs',P.body('The best 50 runs in this browser. Safari may clear saved data after seven days of browser use away. Export a backup. Import adds finished runs only.')+row(button('title','Back')+button('import','Import')+button('export','Export','mustard'))+(l.length?l.map((a,i)=>line((i+1)+'. '+String(a.seed).replace(/[^\w-]/g,'').slice(0,36)+' · '+Number(a.days)+' days',Number(a.score))).join(''):P.body('Finish a run to see it here.')))

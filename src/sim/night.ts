@@ -11,7 +11,7 @@ export function batch(r:Run,d:Day,plan:Plan){
  const max=Math.min(d.milk.supply,KARAI.perChula*(r.own.includes('chula')?2:1))
  const pick=kinds.slice().sort((a,b)=>plan.batch.kinds[b]-plan.batch.kinds[a])
  const wraps=[0,1,2].concat(r.own.includes('sacks')?[3]:[])
- return {max,litres:Math.min(max,plan.batch.litres),kinds:pick.slice(0,1),mix:plan.batch.mix,wrap:wraps.sort((a,b)=>Math.abs(incubation(d,a)-NIGHT.idealC)-Math.abs(incubation(d,b)-NIGHT.idealC))[0],pans:[] as K.Karai[],sel:0,clock:NIGHT.startMin,keep:true,reserve:[] as Pot[],refuse:false}
+ return {max,litres:Math.min(max,KARAI.perChula,plan.batch.litres),kinds:pick.slice(0,1),mix:plan.batch.mix,wrap:wraps.sort((a,b)=>Math.abs(incubation(d,a)-NIGHT.idealC)-Math.abs(incubation(d,b)-NIGHT.idealC))[0],pans:[] as K.Karai[],sel:0,clock:NIGHT.startMin,keep:true,reserve:[] as Pot[],refuse:false}
 }
 export type Night=ReturnType<typeof batch>
 export function light(n:Night,r:Run,d:Day){
@@ -42,7 +42,7 @@ const reports:Record<string,string>={over:'Boiled over',caught:'The bottom caugh
 export function tickNight(n:Night,r:Run,fan:boolean,dt:number,pop:Pop){
  n.clock+=dt*NIGHT.minutesPerS
  for(const p of n.pans){
- const events=K.tick(p,dt,{fan:p.id===n.sel?fan:r.helper})
+ const events=K.tick(p,dt,{fan:p.id===n.sel?fan:r.helper||!!r.next?.lend})
  for(const e of events){
  // The reference enters pour automatically on a missed window. Supply the missing count.
  if(e.what==='cold')p.pots=Math.max(1,Math.round(K.potsFrom(p)))
@@ -51,4 +51,3 @@ export function tickNight(n:Night,r:Run,fan:boolean,dt:number,pop:Pop){
  return n.pans.every(k=>k.phase==='done')
 }
 export function cover(n:Night,r:Run,d:Day){act.cook(r,d,n.pans.map(K.result),{mix:n.mix,wrap:n.wrap})}
-

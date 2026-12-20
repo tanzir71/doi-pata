@@ -14,9 +14,16 @@ export class Models{
  geometry=new Map<string,T.BufferGeometry[]>()
  constructor(public scene:T.Scene){}
  async init(){for(const e of await (await fetch('./models/manifest.json')).json())this.info.set(e.name,e)}
- load(name:string){
+ load(name:string):Promise<T.Group>{
  let job=this.pending.get(name)
  if(!job){
+ if(name==='rail_gate_open'){
+ job=this.load('rail_gate').then(source=>{
+ const o=source.clone(true);o.getObjectByName('arm')!.rotation.z=-1.4;o.updateMatrixWorld(true)
+ const pieces:T.BufferGeometry[]=[]
+ o.traverse(q=>{if(q instanceof T.Mesh)pieces.push(q.geometry.clone().applyMatrix4(q.matrixWorld))})
+ this.geometry.set(name,levels(mergeGeometries(pieces),false,false));return o})
+ this.pending.set(name,job);return job}
  const entry=this.info.get(name)!
  job=this.loader.loadAsync('./models/'+entry.file).then(({scene})=>{
  scene.updateMatrixWorld(true)

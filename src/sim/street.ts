@@ -1,3 +1,4 @@
+import {MOVE} from '../tuning'
 import {World,Point,hash} from '../world'
 import {BHAR,LIMITS,SHOULDERS,TIP,WALK} from '../tuning'
 import {Bhar,Bump,pack,pace,step,Pot} from '../jobs/bhar'
@@ -40,8 +41,12 @@ export function walk(r:Run,m:Walk,w:World,near:Hazard[],input:Input,dt:number,po
  const yaw=mag?Math.atan2(input.x+input.y,input.y-input.x):p.yaw
  const turn=Math.min(limit,Math.max(-limit,angle(yaw-p.yaw)))
  p.yaw+=turn
- m.speed+=(pace({lean,steady,tired})*mag-m.speed)*WALK.responseHz*dt
+ m.speed+=((r.mode==="van"?MOVE.van.mps:pace({lean,steady,tired}))*mag-m.speed)*WALK.responseHz*dt
  const travel=m.speed*dt,dx=Math.sin(p.yaw)*travel,dz=Math.cos(p.yaw)*travel
+ if(r.mode==='van'){
+ if(w.toKerb(p.x+dx,p.z)>.3)p.x+=dx
+ if(w.toKerb(p.x,p.z+dz)>.3)p.z+=dz
+ r.stats.metres+=dist(p,m.prev);return}
  if(fits(w,p.x+dx,p.z+dz,p.yaw)){p.x+=dx;p.z+=dz}
  else if(fits(w,p.x+dx,p.z,p.yaw))p.x+=dx
  else if(fits(w,p.x,p.z+dz,p.yaw))p.z+=dz

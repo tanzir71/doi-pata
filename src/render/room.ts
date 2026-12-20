@@ -78,7 +78,11 @@ export class Room{
  o.position.set(pan.position.x+Math.cos(j)*.28,pan.position.y+.32+f,pan.position.z+Math.sin(j)*.28)
  o.scale.setScalar(.15+.45*Math.sin(Math.PI*f))}
  }
- if(page==='cover'||page==='dawn')for(let i=0;i<4;i++)kit.add(n.wrap>1?'dome_wrapped':'chhati',-1+i%2*1.5,-.55-(i>>1),0,1,1,dawn?.48:0)
+ if(r.helper||r.next?.lend)kit.add('helper',this.cook[1-n.sel].x,this.cook[1-n.sel].z,Math.PI)
+ if(r.own.includes('potter'))kit.add('sora_stack',1.4,1.6)
+ if(r.own.includes('lactometer'))kit.add('lactometer',-.7,1)
+ if(r.own.includes('sacks'))kit.add('jute_sack',1.4,-1.5)
+ if(page==='cover'||page==='dawn'||page==='lift')for(let i=0;i<4;i++)kit.add(n.wrap>1?'dome_wrapped':'chhati',-1+i%2*1.5,-.55-(i>>1),0,1,1,dawn?.48:0)
  if(dawn||n.pans.some(p=>p.phase==='pour'))for(let i=0;i<18;i++)kit.add('sora_'+n.kinds[0],-.6+i%6*.25,-.9+Math.floor(i/6)*.25)
  kit.finish();renderer.render(this.scene,c)
  }
